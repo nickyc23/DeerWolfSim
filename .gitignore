@@ -1,0 +1,58 @@
+# ---- Unity generated folders ----
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Asset meta data should only be ignored when the corresponding asset is also ignored
+!/[Aa]ssets/**/*.meta
+
+# ---- IDE / editor ----
+.vs/
+.vscode/
+.idea/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# ---- Rider ----
+/[Aa]ssets/Plugins/Editor/JetBrains*
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ---- Unity3D generated files ----
+sysinfo.txt
+*.stackdump
+
+# ---- Builds / packages ----
+*.apk
+*.aab
+*.unitypackage
+*.app
+ExportedObj/
+.gradle/
+
+# ---- Crashlytics ----
+crashlytics-build.properties
