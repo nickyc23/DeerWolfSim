@@ -601,6 +601,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1014873806}
+  - component: {fileID: 1014873807}
   m_Layer: 0
   m_Name: Environment
   m_TagString: Untagged
@@ -624,6 +625,34 @@ Transform:
   - {fileID: 858844083}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1014873807
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1014873805}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fd63acd0685bff41a46b9fbdb4668d2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.ForestGenerator
+  terrain: {fileID: 858844085}
+  usePaintedLayout: 1
+  treePrefabs:
+  - {fileID: 1924323372210232243, guid: ccc8c59b2d398524d9cd2e1e663608b0, type: 3}
+  - {fileID: 4291687404601491668, guid: 10db7435830f7c54bb4de8fd1f5fbc2d, type: 3}
+  - {fileID: 6284873382615491810, guid: 5d63c6be9652277468bdd04be0ab1a86, type: 3}
+  - {fileID: 9127242801321776636, guid: e5c09c3d1b6850a4ca231350745b77b1, type: 3}
+  seed: 12345
+  treesPer100SquareMeters: 2
+  minimumSpacing: 4
+  borderWidth: 0.18
+  scaleRange: {x: 0.8, y: 1.2}
+  maximumSlope: 35
+  waterSource: {fileID: 871949765}
+  waterClearance: 5
+  maximumTrees: 5000
 --- !u!1 &2062227889
 GameObject:
   m_ObjectHideFlags: 0
