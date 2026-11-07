@@ -1,0 +1,120 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+public class PlacePrefab : MonoBehaviour
+{
+    [SerializeField] private LayerMask groundLayer;
+    [SerializeField] private float placementInterval = 0.01f;
+
+    private GameObject prefabToPlace;
+    private Button selectedButton;
+
+    private bool isPlacing = false;
+    private float placementTimer = 0f;
+
+    private Camera mainCamera;
+
+    private void Awake()
+    {
+        mainCamera = Camera.main;
+
+        gameObject.SetActive(false);
+    }
+
+    public void SelectPrefab(GameObject prefab, Button sourceButton)
+    {
+        // Clicking the currently selected button deselects it.
+        if (selectedButton == sourceButton)
+        {
+            ClearSelection();
+            return;
+        }
+
+        // Deselect the previous button.
+        ClearSelection();
+
+        // Select the new button and prefab.
+        prefabToPlace = prefab;
+        selectedButton = sourceButton;
+        isPlacing = true;
+
+        selectedButton.Select();
+    }
+
+    public void ClearSelection()
+    {
+        // Clear EventSystem selection if it belongs to our button.
+        if (EventSystem.current != null &&
+            selectedButton != null &&
+            EventSystem.current.currentSelectedGameObject == selectedButton.gameObject)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+        }
+
+        selectedButton = null;
+        prefabToPlace = null;
+        isPlacing = false;
+        placementTimer = 0f;
+    }
+
+    private void Update()
+    {
+        // Stop placement if the selected button gets disabled.
+        if (selectedButton != null && !selectedButton.isActiveAndEnabled)
+        {
+            ClearSelection();
+        }
+        else if (selectedButton != null)
+        {
+            selectedButton.Select();
+        }
+
+        if (!isPlacing || prefabToPlace == null)
+            return;
+
+        // Check whether the mouse is being held down.
+        if (Input.GetMouseButton(0))
+        {
+            // Don't place creatures over UI.
+            if (EventSystem.current != null &&
+                EventSystem.current.IsPointerOverGameObject())
+                return;
+
+            placementTimer -= Time.deltaTime;
+
+            if (placementTimer > 0f)
+                return;
+
+            Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
+
+            if (Physics.Raycast(ray, out RaycastHit hit, 1000f, groundLayer))
+            {
+                float randomYRotation = Random.Range(0f, 360f);
+
+                Quaternion randomRotation = Quaternion.Euler(
+                    0f, randomYRotation, 0f
+                );
+
+                Instantiate(
+                    prefabToPlace,
+                    hit.point,
+                    randomRotation
+                );
+
+                placementTimer = placementInterval;
+            }
+        }
+        else
+        {
+            // Reset the timer when the mouse is released.
+            placementTimer = 0f;
+        }
+    }
+
+    private void OnDisable()
+    {
+        // Disabling the panel cancels placement mode.
+        ClearSelection();
+    }
+}

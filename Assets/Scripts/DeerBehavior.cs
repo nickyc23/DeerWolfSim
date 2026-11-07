@@ -1,11 +1,16 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.UIElements;
 
 public class DeerBehavior : MonoBehaviour
 {
     private float moveSpeed;
     private float radiusOfSatisfaction;
+
+    private Vector3 currentDirection;
+    [SerializeField] private float rotationSpeed = 360f;
+    [SerializeField] private float turnSpeed = 2f;
 
     private float wanderRadius;
 
@@ -16,6 +21,10 @@ public class DeerBehavior : MonoBehaviour
     private Vector3 avoidanceDirection = Vector3.zero;
 
     [SerializeField] private Animator animator;
+
+    [SerializeField] private LayerMask enemyLayer;
+    [SerializeField] private float detectionRadius = 10f;
+    private Collider[] enemies = new Collider[20];
 
     public MovementState mState;
     public BehaviorState bState;
@@ -32,11 +41,14 @@ public class DeerBehavior : MonoBehaviour
         //base Run Speed = 8f
         moveSpeed = 2f;
         radiusOfSatisfaction = .5f;
+        currentDirection = myTransform.forward;
     }
 
     void Update()
     {
         rb.angularVelocity = Vector3.zero;
+
+        StartCoroutine(EnemyDetection());
 
         if (bState == BehaviorState.Default)
         {
@@ -44,15 +56,22 @@ public class DeerBehavior : MonoBehaviour
             StartCoroutine(Wandering());
         }
 
-
         if (bState != BehaviorState.Default)
         {
             RunKinematicArrive();
         }
 
-        if (mState == MovementState.Walking)
+        if (mState == MovementState.Running)
+        {
+            animator.SetInteger("MoveState", 2);
+            moveSpeed = 8f;
+            rotationSpeed = 180f;
+        }
+        else if (mState == MovementState.Walking)
         {
             animator.SetInteger("MoveState", 1);
+            moveSpeed = 2f;
+            rotationSpeed = 360f;
         }
         else
         {
@@ -110,7 +129,6 @@ public class DeerBehavior : MonoBehaviour
             return;
         }
 
-
         // Create vector from character to target
         Vector3 towardsTarget = targetTransform - myTransform.position;
 
@@ -122,6 +140,7 @@ public class DeerBehavior : MonoBehaviour
             targetTransform = Vector3.zero;
             mState = MovementState.Idle;
             bState = BehaviorState.Default;
+            currentDirection = myTransform.forward;
             return;
         }
 
@@ -133,23 +152,30 @@ public class DeerBehavior : MonoBehaviour
 
         moveDirection.Normalize();
 
+        // Make sure our desired direction is valid
+        if (moveDirection == Vector3.zero)
+        {
+            return;
+        }
+
+        // Initialize currentDirection if necessary
+        if (currentDirection == Vector3.zero)
+        {
+            currentDirection = moveDirection;
+        }
+
+        currentDirection = Vector3.RotateTowards(currentDirection, moveDirection, turnSpeed * Time.deltaTime, 0f);
+
         // Face the target
-        Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
+        Quaternion targetRotation = Quaternion.LookRotation(currentDirection);
 
         // original turn speed = .1f
-        myTransform.rotation = Quaternion.Lerp(myTransform.rotation, targetRotation, 0.01f);
+        myTransform.rotation = Quaternion.RotateTowards(myTransform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
 
 
         // Move along our forward vector (the direction we're facing)
-        mState = MovementState.Walking;
-        rb.linearVelocity = moveDirection *= moveSpeed;
-
-
-        //Vector3 newPosition = myTransform.position;
-        //newPosition += myTransform.forward * moveSpeed * Time.deltaTime;
-
-        //myTransform.position = newPosition;
-
+        //rb.linearVelocity = currentDirection *= moveSpeed;
+        rb.linearVelocity = currentDirection * moveSpeed;
     }
 
     private IEnumerator Wandering()
@@ -165,6 +191,44 @@ public class DeerBehavior : MonoBehaviour
         Vector2 randomOffset = Random.insideUnitCircle.normalized * wanderRadius;
 
         targetTransform = new Vector3(myTransform.position.x + randomOffset.x, 0f, myTransform.position.z + randomOffset.y);
+
+        mState = MovementState.Walking;
+    }
+
+    private IEnumerator EnemyDetection()
+    {
+        int enemyCount = Physics.OverlapSphereNonAlloc(transform.position, detectionRadius, enemies, enemyLayer);
+
+        if (enemyCount > 0)
+        {
+            StopCoroutine(Wandering());
+            bState = BehaviorState.Afraid;
+            mState = MovementState.Running;
+
+            Vector3 fleeDirection = Vector3.zero;
+
+            for (int i = 0; i < enemyCount; i++)
+            {
+                Collider enemy = enemies[i];
+
+                Vector3 difference = transform.position - enemy.transform.position;
+                fleeDirection += difference;
+            }
+
+            if (fleeDirection != Vector3.zero)
+            {
+                fleeDirection.Normalize();
+                targetTransform = transform.position + fleeDirection * detectionRadius;
+            }
+        }
+        else
+        {
+            if (bState == BehaviorState.Afraid)
+            {
+                yield return new WaitForSeconds(2);
+                //bState = BehaviorState.Default;
+            }
+        }
     }
 }
 

@@ -154,13 +154,13 @@ public class WolfBehavior : MonoBehaviour
 
     private IEnumerator Wandering()
     {
-        Debug.Log("Wandering Start");
+        //Debug.Log("Wandering Start");
 
         float waitTime = Random.Range(3f, 10f);
 
         yield return new WaitForSeconds(waitTime);
 
-        Debug.Log("Waited for Seconds: " + waitTime);
+        //Debug.Log("Waited for Seconds: " + waitTime);
 
         Vector2 randomOffset = Random.insideUnitCircle.normalized * wanderRadius;
 
