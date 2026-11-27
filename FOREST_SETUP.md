@@ -1,5 +1,39 @@
 # Forest obstacles
 
+## Plane habitat
+
+Open `Assets/Scenes/PlaneHabitat.unity` and press Play. Trees, ferns, and plantains spawn on a 100 by 100 meter plane. Each run gets a new layout. Turn on **Use Fixed Seed** to repeat a layout while testing.
+
+To look around during Play, click the **Scene** tab and hold right-click while using WASD. The Game camera does not have movement controls.
+
+Select **Plane Habitat** to change the generator settings:
+
+- **Trees / Plants / Ponds:** prefab choices, density per 100 square meters, and size range. Ponds are optional and none are assigned in the example.
+- **Clearance:** extra space between objects. Placement checks the whole object's width, including tree crowns.
+- **Maximum Objects / Attempts Per Object:** limits to keep generation from running forever on crowded maps. If there is not enough room, fewer objects spawn.
+- **Blocking Layers:** existing solid colliders that should block spawning. Add colliders to any obstacles you place by hand.
+
+You can attach **Plane Habitat Generator** to another Unity Plane and assign prefabs, or use **Tools > Deer Wolf Sim > Create Plane Habitat Example**. It supports different plane sizes and horizontal rotation, but needs flat, rectangular ground. Keep it clear of other ground surfaces.
+
+Plants sit on the ground even if their pivots are off-center. Pond tops line up with the ground; use flat water prefabs without raised banks. Trees get the `Obstacle` tag and colliders. Animal navigation and grass regrowth still need their own scripts.
+
+For grass respawns, check and reserve space like this:
+
+```csharp
+// radius is the grass patch's radius in world meters.
+if (generator.CanSpawnAt(position, radius))
+{
+    var grass = Instantiate(grassPrefab, position, Quaternion.identity);
+    if (!generator.TryReserve(grass, position, radius)) Destroy(grass);
+}
+```
+
+Destroying the grass frees its space on the next check. Call `Release(grass)` if you pool it instead, and reserve again if you move it. Regenerating, disabling, or calling `Clear()` removes generated objects and clears reservations. A separate grass system needs to remove or re-register its own objects afterward.
+
+Run **Tools > Deer Wolf Sim > Validate Plane Habitat** outside Play Mode to check placement, seeds, grass reservations, and pond height.
+
+## Terrain forest
+
 Select **Environment** in SampleScene to find the Forest Generator component.
 
 The default **Use Painted Layout** mode preserves the saved terrain tree positions, varieties, rotations, and sizes. When Play starts, the component replaces the terrain trees with ordinary GameObjects tagged `Obstacle` and equipped with solid colliders. Both the root and children carry the tag so collision and raycast code can use `hit.collider.CompareTag("Obstacle")`.
