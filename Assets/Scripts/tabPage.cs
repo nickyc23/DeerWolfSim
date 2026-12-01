@@ -10,14 +10,18 @@ public class tabPage : MonoBehaviour
 
     public float slideSpeed = 8f;
     private Vector2 hiddenPosition;
-    private Vector2 outPosition = new Vector2(0, -415);
+    private Vector2 outPosition = new Vector2(0, -400);
     public bool screenOut = false;
 
     [SerializeField] private PlacePrefab placementManager;
 
+    private gameController gameController;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
+        gameController = FindAnyObjectByType<gameController>();
+
         rTransform = GetComponent<RectTransform>();
 
         hiddenPosition = rTransform.anchoredPosition;
@@ -29,6 +33,11 @@ public class tabPage : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Tab))
         {
             screenOut = !screenOut;
+
+            if (screenOut && gameController.selectedCreature != null)
+            {
+                gameController.DeselectCreature();
+            }
         }
 
         Vector2 targetPosition = screenOut ? outPosition : hiddenPosition;

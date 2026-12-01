@@ -1,14 +1,17 @@
+using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class PlacePrefab : MonoBehaviour
 {
+    [SerializeField] gameController gameController;
     [SerializeField] private LayerMask groundLayer;
     [SerializeField] private float placementInterval = 0.01f;
 
-    private GameObject prefabToPlace;
+    private GameObject[] prefabToPlace;
     private Button selectedButton;
+    private int selectedID = -1;
 
     private bool isPlacing = false;
     private float placementTimer = 0f;
@@ -22,7 +25,7 @@ public class PlacePrefab : MonoBehaviour
         gameObject.SetActive(false);
     }
 
-    public void SelectPrefab(GameObject prefab, Button sourceButton)
+    public void SelectPrefab(GameObject[] prefab, Button sourceButton)
     {
         // Clicking the currently selected button deselects it.
         if (selectedButton == sourceButton)
@@ -40,6 +43,8 @@ public class PlacePrefab : MonoBehaviour
         isPlacing = true;
 
         selectedButton.Select();
+
+        selectedID = selectedButton.GetComponent<panelButton>().ID;
     }
 
     public void ClearSelection()
@@ -53,6 +58,7 @@ public class PlacePrefab : MonoBehaviour
         }
 
         selectedButton = null;
+        selectedID = -1;
         prefabToPlace = null;
         isPlacing = false;
         placementTimer = 0f;
@@ -71,7 +77,9 @@ public class PlacePrefab : MonoBehaviour
         }
 
         if (!isPlacing || prefabToPlace == null)
+        {
             return;
+        }
 
         // Check whether the mouse is being held down.
         if (Input.GetMouseButton(0))
@@ -96,11 +104,16 @@ public class PlacePrefab : MonoBehaviour
                     0f, randomYRotation, 0f
                 );
 
-                Instantiate(
-                    prefabToPlace,
+                int randomPrefab = Random.Range(0, prefabToPlace.Length);
+
+                GameObject animal = Instantiate(
+                    prefabToPlace[randomPrefab],
                     hit.point,
                     randomRotation
                 );
+
+                animal.GetComponent<animalStats>().Initialize(gameController);
+                animal.GetComponent<animalStats>().setStats(selectedID, randomPrefab);
 
                 placementTimer = placementInterval;
             }
