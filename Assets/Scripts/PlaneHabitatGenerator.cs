@@ -14,12 +14,14 @@ namespace DeerWolfSim
             public GameObject[] prefabs = Array.Empty<GameObject>();
             [Min(0)] public float per100SquareMeters = 2;
             public Vector2 scaleRange = new Vector2(0.8f, 1.2f);
+            [Tooltip("Height above the plane for the bottom of each object. A small offset keeps water visible above the ground.")]
+            [Min(0)] public float groundOffset;
         }
 
         public Population trees = new Population();
         public Population plants = new Population { per100SquareMeters = 12 };
-        [Tooltip("Optional flat pond prefabs. Their highest rendered point is aligned to the floor.")]
-        public Population ponds = new Population { per100SquareMeters = 0.1f };
+        [Tooltip("Pond prefabs are placed first, with their bottoms above the plane so water and banks remain visible.")]
+        public Population ponds = new Population { per100SquareMeters = 0.05f, groundOffset = 0.02f };
         [Tooltip("Enable to repeat a layout using Seed. Leave off for a fresh layout on each Play or regeneration.")]
         [SerializeField] private bool useFixedSeed = false;
         [SerializeField] private int seed = 12345;
@@ -41,6 +43,7 @@ namespace DeerWolfSim
         private Bounds meshBounds;
         private float width, depth, floor;
         public int SpawnedCount => generatedRoot == null ? 0 : generatedRoot.transform.childCount;
+        public int LastGeneratedSeed { get; private set; }
 
         private void Start()
         {
@@ -60,11 +63,15 @@ namespace DeerWolfSim
             Clear();
             generatedRoot = new GameObject("Generated Plane Habitat");
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(generatedRoot, gameObject.scene);
-            var random = new System.Random(useFixedSeed ? seed : Guid.NewGuid().GetHashCode());
+            int nextSeed = seed;
+            if (!useFixedSeed)
+                do { nextSeed = Guid.NewGuid().GetHashCode(); } while (nextSeed == LastGeneratedSeed);
+            LastGeneratedSeed = nextSeed;
+            var random = new System.Random(LastGeneratedSeed);
             Physics.SyncTransforms();
-            SpawnPopulation(ponds, random, true, false);
-            SpawnPopulation(trees, random, false, true);
-            SpawnPopulation(plants, random, false, false);
+            SpawnPopulation(ponds, random, false);
+            SpawnPopulation(trees, random, true);
+            SpawnPopulation(plants, random, false);
             Physics.SyncTransforms();
         }
 
@@ -130,7 +137,7 @@ namespace DeerWolfSim
             return true;
         }
 
-        private void SpawnPopulation(Population population, System.Random random, bool pond, bool obstacle)
+        private void SpawnPopulation(Population population, System.Random random, bool obstacle)
         {
             if (population == null || population.prefabs == null) return;
             var choices = new List<GameObject>();
@@ -164,9 +171,10 @@ namespace DeerWolfSim
                     Dispose(instance);
                     continue;
                 }
-                // Put plants on the ground and pond tops level with the ground.
+                // A plane cannot expose water buried below it. Ground the whole pond,
+                // including its banks, and lift its bottom by the configured offset.
                 instance.transform.position += new Vector3(position.x - bounds.center.x,
-                    floor - (pond ? bounds.max.y : bounds.min.y), position.z - bounds.center.z);
+                    floor + Mathf.Max(0, population.groundOffset) - bounds.min.y, position.z - bounds.center.z);
                 if (obstacle)
                 {
                     foreach (Transform child in instance.GetComponentsInChildren<Transform>(true)) child.gameObject.tag = "Obstacle";

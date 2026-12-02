@@ -15,13 +15,66 @@ namespace DeerWolfSim.Editor
             plane.name = "Plane Habitat";
             plane.transform.localScale = new Vector3(10, 1, 10);
             var generator = plane.AddComponent<PlaneHabitatGenerator>();
-            generator.trees.prefabs = new[] {
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Forest/ObstacleTree_Type0.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Forest/ObstacleTree_Type4.prefab") };
-            generator.plants.prefabs = new[] {
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Silver_Cats/Hand_Painted_Nature_Kit_LITE/Prefabs/Fern.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Silver_Cats/Hand_Painted_Nature_Kit_LITE/Prefabs/Plantain.prefab") };
+            PlaneHabitatAssets.Configure(generator);
             Selection.activeGameObject = plane;
+        }
+
+        // Explicit migration, also used by batch validation. The TerrainData asset is retained.
+        [MenuItem("Tools/Deer Wolf Sim/Use Plane Habitat in Sample Scene")]
+        public static void ConfigureSampleScene()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play before changing the habitat.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+            var terrain = UnityEngine.Object.FindFirstObjectByType<Terrain>();
+            var generator = UnityEngine.Object.FindFirstObjectByType<PlaneHabitatGenerator>();
+            if (terrain != null)
+            {
+                Vector3 size = terrain.terrainData.size;
+                Vector3 center = terrain.transform.position + new Vector3(size.x / 2,
+                    terrain.terrainData.GetInterpolatedHeight(0.5f, 0.5f), size.z / 2);
+                var parent = terrain.transform.parent;
+                foreach (var legacy in UnityEngine.Object.FindObjectsByType<ForestGenerator>(FindObjectsSortMode.None))
+                    UnityEngine.Object.DestroyImmediate(legacy);
+                UnityEngine.Object.DestroyImmediate(terrain.gameObject);
+                var plane = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                plane.name = "Plane Habitat";
+                plane.transform.SetParent(parent, true);
+                plane.transform.position = center;
+                plane.transform.localScale = new Vector3(size.x / 10, 1, size.z / 10);
+                generator = plane.AddComponent<PlaneHabitatGenerator>();
+                // Remove the old static water display and standalone tree, now generated across the plane.
+                var wateringHole = GameObject.Find("WateringHole");
+                if (wateringHole != null) UnityEngine.Object.DestroyImmediate(wateringHole);
+                foreach (var root in scene.GetRootGameObjects())
+                    if (root.name.StartsWith("Waterfall_Foam_Icosphere.", StringComparison.Ordinal)
+                        || root.name == "Tree Type4 01") UnityEngine.Object.DestroyImmediate(root);
+            }
+            if (generator == null) throw new InvalidOperationException("SampleScene has no habitat surface.");
+            PlaneHabitatAssets.Configure(generator);
+            var camera = Camera.main;
+            if (camera != null)
+            {
+                camera.transform.position = generator.transform.position + new Vector3(0, 145, -120);
+                camera.transform.LookAt(generator.transform.position);
+            }
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        public static void UpdateScenesAndValidate()
+        {
+            ConfigureSampleScene();
+            // Update the existing example in place, preserving its camera and lighting.
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/PlaneHabitat.unity");
+            var generator = UnityEngine.Object.FindFirstObjectByType<PlaneHabitatGenerator>();
+            if (generator == null) throw new InvalidOperationException("PlaneHabitat scene is missing its generator.");
+            PlaneHabitatAssets.Configure(generator);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scene);
+            Validate();
+            ValidateSavedScenes();
         }
 
         // Batch entry point creates a separate example scene and runs validation.
@@ -100,8 +153,8 @@ namespace DeerWolfSim.Editor
                 generator.ponds.per100SquareMeters = 0.1f;
                 generator.Generate();
                 Require(generator.SpawnedCount == 1, "Pond was not generated.");
-                Require(Mathf.Abs(FindRoot(plane.scene).GetChild(0).GetComponent<Renderer>().bounds.max.y - 8) < 0.001f, "Pond top is not flush.");
-                Debug.Log("Plane habitat validation passed: scaled/rotated bounds, density, grounding, spacing, seed, reservations, edges, existing colliders, zero density, flush ponds.");
+                Require(Mathf.Abs(FindRoot(plane.scene).GetChild(0).GetComponent<Renderer>().bounds.min.y - 8.02f) < 0.001f, "Pond bottom must stay above the plane.");
+                Debug.Log("Plane habitat validation passed: scaled/rotated bounds, density, grounding, spacing, seed, reservations, edges, existing colliders, zero density, visible ponds.");
             }
             finally
             {
@@ -109,6 +162,84 @@ namespace DeerWolfSim.Editor
                 UnityEngine.Object.DestroyImmediate(plane);
                 UnityEngine.Object.DestroyImmediate(prefab);
                 UnityEngine.Object.DestroyImmediate(grass);
+            }
+        }
+
+        [MenuItem("Tools/Deer Wolf Sim/Validate Saved Habitats")]
+        public static void ValidateSavedScenes()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play before validation.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var previousScenes = EditorSceneManager.GetSceneManagerSetup();
+            try
+            {
+                foreach (string path in new[] { "Assets/Scenes/SampleScene.unity", "Assets/Scenes/PlaneHabitat.unity" })
+                {
+                    var scene = EditorSceneManager.OpenScene(path);
+                    var generator = UnityEngine.Object.FindFirstObjectByType<PlaneHabitatGenerator>();
+                    Require(generator != null && UnityEngine.Object.FindFirstObjectByType<Terrain>() == null,
+                        $"{path}: expected plane habitat instead of Terrain.");
+                    var settings = new SerializedObject(generator);
+                    Require(!settings.FindProperty("useFixedSeed").boolValue, "Saved scene must default to fresh seeds.");
+                    Require(generator.trees.prefabs.Length == 3 && generator.plants.prefabs.Length > 0
+                        && generator.ponds.prefabs.Length > 0, "All three populations must be assigned.");
+                    foreach (var tree in generator.trees.prefabs)
+                        Require(tree != null && !tree.name.Contains("Type0 01"), "Bulky tree is still assigned.");
+                    settings.FindProperty("useFixedSeed").boolValue = true;
+                    settings.ApplyModifiedPropertiesWithoutUndo();
+                    generator.Generate();
+                    var root = FindRoot(scene);
+                    Vector3 first = root.GetChild(0).position;
+                    int trees = 0, grass = 0, ponds = 0, interiorTrees = 0;
+                    var quadrants = new bool[4];
+                    float floor = generator.transform.position.y;
+                    foreach (Transform item in root)
+                    {
+                        Vector3 local = generator.transform.InverseTransformPoint(item.position);
+                        if (item.CompareTag("Obstacle"))
+                        {
+                            trees++;
+                            if (Mathf.Abs(local.x) < 2.5f && Mathf.Abs(local.z) < 2.5f) interiorTrees++;
+                            quadrants[(local.x < 0 ? 0 : 1) + (local.z < 0 ? 0 : 2)] = true;
+                            Require(item.GetComponentInChildren<Collider>() != null, "Tree collider missing.");
+                        }
+                        else if (item.name.StartsWith("GrassPatch", StringComparison.Ordinal)) grass++;
+                        else if (item.name.StartsWith("WaterPool", StringComparison.Ordinal))
+                        {
+                            ponds++;
+                            Require(item.GetComponent<Renderer>().bounds.min.y > floor, "Pool was buried below the plane.");
+                            Require(!generator.CanSpawnAt(item.position, 0.1f), "Pond does not reserve space.");
+                        }
+                        foreach (var renderer in item.GetComponentsInChildren<Renderer>())
+                            foreach (var material in renderer.sharedMaterials)
+                                Require(material != null && material.shader != null && material.shader.isSupported,
+                                    "A habitat material is missing or unsupported.");
+                    }
+                    Require(trees > 0 && grass > 0 && ponds > 0, "A population did not spawn.");
+                    Require(interiorTrees > trees / 10 && Array.TrueForAll(quadrants, value => value),
+                        "Trees must cover the interior and all four quadrants.");
+                    generator.Generate();
+                    Require(FindRoot(scene).GetChild(0).position == first, "Saved scene fixed seed changed.");
+                    settings.Update();
+                    settings.FindProperty("useFixedSeed").boolValue = false;
+                    settings.ApplyModifiedPropertiesWithoutUndo();
+                    generator.Generate();
+                    int seed = generator.LastGeneratedSeed;
+                    first = FindRoot(scene).GetChild(0).position;
+                    generator.Generate();
+                    Require(generator.LastGeneratedSeed != seed && FindRoot(scene).GetChild(0).position != first,
+                        "Saved scene random generation repeated.");
+                    generator.Clear();
+                    Debug.Log($"SAVED_HABITAT_VALIDATION_PASSED: {path}: {trees} trees ({interiorTrees} in center), {grass} grass patches, {ponds} visible pools; full-map coverage, fixed and fresh seeds.");
+                }
+            }
+            finally
+            {
+                // Batch mode can start without a loaded scene to restore.
+                if (Array.Exists(previousScenes, scene => scene.isLoaded && scene.isActive))
+                    EditorSceneManager.RestoreSceneManagerSetup(previousScenes);
+                else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             }
         }
 

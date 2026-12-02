@@ -15,6 +15,8 @@ namespace DeerWolfSim.Editor
             Require(!EditorApplication.isPlayingOrWillChangePlaymode, "Stop Play Mode before running forest setup.");
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+            Require(UnityEngine.Object.FindFirstObjectByType<Terrain>() != null,
+                "SampleScene now uses a plane habitat. Use Tools > Deer Wolf Sim > Use Plane Habitat in Sample Scene instead.");
             var tags = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
             var list = tags.FindProperty("tags");
             bool found = false;

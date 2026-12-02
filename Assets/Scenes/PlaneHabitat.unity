@@ -342,20 +342,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.PlaneHabitatGenerator
   trees:
     prefabs:
-    - {fileID: 1924323372210232243, guid: ccc8c59b2d398524d9cd2e1e663608b0, type: 3}
-    - {fileID: 6284873382615491810, guid: 5d63c6be9652277468bdd04be0ab1a86, type: 3}
-    per100SquareMeters: 2
-    scaleRange: {x: 0.8, y: 1.2}
+    - {fileID: 142018, guid: d537224908c5f444f86c9e57e0c7234c, type: 3}
+    - {fileID: 117604, guid: 9469bb1d3aa88ca40aa4079e96a27f8e, type: 3}
+    - {fileID: 136328, guid: 613b4cc8c589ad8458e792ae21891bef, type: 3}
+    per100SquareMeters: 1
+    scaleRange: {x: 0.85, y: 1.15}
+    groundOffset: 0
   plants:
     prefabs:
-    - {fileID: 1866796817763092657, guid: 5149bcbf3fd86e34a9d29fbb7daef8e9, type: 3}
-    - {fileID: 3358133089628108832, guid: 02f888050ca31be47b87991cd54a0b10, type: 3}
-    per100SquareMeters: 12
+    - {fileID: 1772172030292151135, guid: afe810c94a61d5f4d9a8055ba66f1ba1, type: 3}
+    per100SquareMeters: 6
     scaleRange: {x: 0.8, y: 1.2}
+    groundOffset: 0
   ponds:
-    prefabs: []
-    per100SquareMeters: 0.1
+    prefabs:
+    - {fileID: 9097396316875536074, guid: 1b0a461da8f8aef45b7c119260a44389, type: 3}
+    per100SquareMeters: 0.03
     scaleRange: {x: 0.8, y: 1.2}
+    groundOffset: 0.02
+  useFixedSeed: 0
   seed: 12345
   clearance: 0.15
   maximumObjects: 3000
@@ -388,7 +393,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: af5be80811724cd459f209759db3590b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
