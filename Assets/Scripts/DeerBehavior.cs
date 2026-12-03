@@ -1,20 +1,27 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
+using static UnityEngine.UI.Image;
 
 public class DeerBehavior : MonoBehaviour
 {
+    private animalStats stats;
+
     private float moveSpeed;
     private float radiusOfSatisfaction;
 
     private Vector3 currentDirection;
-    [SerializeField] private float rotationSpeed = 360f;
-    [SerializeField] private float turnSpeed = 2f;
+    private float rotationSpeed = 360;
+    private float turnSpeed = 2f;
+    private float turnSharpness = 1f;
 
     private float wanderRadius;
 
     public Transform myTransform;
+    public Collider myCollider;
     public Vector3 targetTransform = Vector3.zero;
 
     [SerializeField] private Rigidbody rb;
@@ -23,18 +30,50 @@ public class DeerBehavior : MonoBehaviour
     [SerializeField] private Animator animator;
 
     [SerializeField] private LayerMask enemyLayer;
-    [SerializeField] private float detectionRadius = 10f;
+    [SerializeField] private LayerMask deerLayer;
+    [SerializeField] private LayerMask obstacleLayer;
+
+    private float rayDistance = 3f;
+    private float rayAngle = 20f;
+
+    private RaycastHit forwardHitInfo;
+    private RaycastHit leftHitInfo;
+    private RaycastHit rightHitInfo;
+
+    private bool forwardHit;
+    private bool leftHit;
+    private bool rightHit;
+
+    private bool noDetect = true;
+    int randomDirection;
+
+    private float enemyDetectionRadius = 10f;
+    private float mateDetectionRadius = 20f;
+    private float foodDetectionRadius = 10f;
+
     private Collider[] enemies = new Collider[20];
+    private Collider[] deer = new Collider[40];
+    private Collider[] foodInRange = new Collider[20];
 
     public MovementState mState;
     public BehaviorState bState;
+    public NavigationState nState;
+
+    private Coroutine wanderingCoroutine;
+
+    public bool canWander = false;
+    private bool isMating = false;
 
     void Start()
     {
         mState = MovementState.Idle;
         bState = BehaviorState.Default;
+        nState = NavigationState.Default;
+
+        stats = gameObject.GetComponent<animalStats>();
 
         myTransform = transform;
+        myCollider = gameObject.GetComponent<Collider>();
         wanderRadius = 8f;
 
         //base Walk Speed = 2f
@@ -48,12 +87,35 @@ public class DeerBehavior : MonoBehaviour
     {
         rb.angularVelocity = Vector3.zero;
 
+        ObstacleDetection();
+
         StartCoroutine(EnemyDetection());
 
-        if (bState == BehaviorState.Default)
+        if (bState == BehaviorState.Mating)
+        {
+            radiusOfSatisfaction = 1.5f;
+        }
+        else
+        {
+            radiusOfSatisfaction = .5f;
+        }
+
+        if (stats.currentMate != null)
+        {
+            stats.lookingForMate = false;
+
+            transform.Rotate(Vector3.up * 720f * Time.deltaTime);
+        }
+
+        if (stats.lookingForMate)
+        {
+            MateDetection();
+        }
+
+        if (bState == BehaviorState.Default && canWander)
         {
             bState = BehaviorState.Wandering;
-            StartCoroutine(Wandering());
+            wanderingCoroutine = StartCoroutine(Wandering());
         }
 
         if (bState != BehaviorState.Default)
@@ -71,54 +133,11 @@ public class DeerBehavior : MonoBehaviour
         {
             animator.SetInteger("MoveState", 1);
             moveSpeed = 2f;
-            rotationSpeed = 360f;
+            //rotationSpeed = 360f;
         }
         else
         {
             animator.SetInteger("MoveState", 0);
-        }
-    }
-
-    private void OnCollisionStay(Collision collision)
-    {
-
-        if (collision.gameObject.tag != "Obstacle")
-        {
-            return;
-        }
-        else
-        {
-
-            // Calculate vector from player to obstacle
-            Vector3 toObstacle = collision.gameObject.transform.position - myTransform.position;
-            toObstacle.Normalize();
-            toObstacle.y = 0f;
-
-            //Debug.DrawRay(myTransform.position + Vector3.up, toObstacle, Color.yellow);
-            //Debug.DrawRay(myTransform.position + Vector3.up, myTransform.right, Color.cyan);
-
-            float dot = Vector3.Dot(myTransform.right, toObstacle);
-            //print(dot);
-
-            // Obstacle is on the left of the obstacle -> push player right
-            if (dot < 0f)
-            {
-                avoidanceDirection = myTransform.right;
-            }
-            else
-            {
-                avoidanceDirection = -myTransform.right;
-            }
-        }
-
-        //Debug.Break ();
-    }
-
-    private void OnCollisionExit(Collision collision)
-    {
-        if (collision.gameObject.tag == "Obstacle")
-        {
-            avoidanceDirection = Vector3.zero;
         }
     }
 
@@ -131,6 +150,7 @@ public class DeerBehavior : MonoBehaviour
 
         // Create vector from character to target
         Vector3 towardsTarget = targetTransform - myTransform.position;
+        towardsTarget.y = 0f;
 
         // Check to see if the character is close enough to the target
         if (towardsTarget.magnitude < radiusOfSatisfaction)
@@ -139,7 +159,11 @@ public class DeerBehavior : MonoBehaviour
             rb.linearVelocity = Vector3.zero;
             targetTransform = Vector3.zero;
             mState = MovementState.Idle;
-            bState = BehaviorState.Default;
+
+            if (bState != BehaviorState.Mating && bState != BehaviorState.Hungry)
+            {
+                bState = BehaviorState.Default;
+            }
             currentDirection = myTransform.forward;
             return;
         }
@@ -148,7 +172,9 @@ public class DeerBehavior : MonoBehaviour
         towardsTarget.Normalize();
 
         // Combine target movement with obstacle avoidance
-        Vector3 moveDirection = towardsTarget + avoidanceDirection * 2f;
+        CalculateAvoidance();
+
+        Vector3 moveDirection = towardsTarget;
 
         moveDirection.Normalize();
 
@@ -165,6 +191,8 @@ public class DeerBehavior : MonoBehaviour
         }
 
         currentDirection = Vector3.RotateTowards(currentDirection, moveDirection, turnSpeed * Time.deltaTime, 0f);
+        currentDirection.y = 0f;
+        currentDirection.Normalize();
 
         // Face the target
         Quaternion targetRotation = Quaternion.LookRotation(currentDirection);
@@ -195,13 +223,22 @@ public class DeerBehavior : MonoBehaviour
         mState = MovementState.Walking;
     }
 
+    private void stopWandering()
+    {
+        if (wanderingCoroutine != null)
+        {
+            StopCoroutine(wanderingCoroutine);
+            Debug.Log("Wandering Stopped (hopefully)");
+        }
+    }
+
     private IEnumerator EnemyDetection()
     {
-        int enemyCount = Physics.OverlapSphereNonAlloc(transform.position, detectionRadius, enemies, enemyLayer);
+        int enemyCount = Physics.OverlapSphereNonAlloc(transform.position, enemyDetectionRadius, enemies, enemyLayer);
 
         if (enemyCount > 0)
         {
-            StopCoroutine(Wandering());
+            stopWandering();
             bState = BehaviorState.Afraid;
             mState = MovementState.Running;
 
@@ -218,7 +255,7 @@ public class DeerBehavior : MonoBehaviour
             if (fleeDirection != Vector3.zero)
             {
                 fleeDirection.Normalize();
-                targetTransform = transform.position + fleeDirection * detectionRadius;
+                targetTransform = transform.position + fleeDirection * enemyDetectionRadius;
             }
         }
         else
@@ -229,6 +266,178 @@ public class DeerBehavior : MonoBehaviour
                 //bState = BehaviorState.Default;
             }
         }
+    }
+
+    private void MateDetection()
+    {
+        Debug.Log("Detecting Mates");
+
+        if (stats.lookingForMate && bState != BehaviorState.Afraid && bState != BehaviorState.Hungry)
+        {
+            List<Collider> suitors = new List<Collider> { };
+             
+            int deerCount = Physics.OverlapSphereNonAlloc(transform.position, mateDetectionRadius, deer, deerLayer);
+
+            Debug.Log("Deer count: " + deerCount);
+
+            if (deerCount > 1)
+            {
+                for (int i = 0; i < deerCount;i++)
+                {
+                    Collider suitor = deer[i];
+
+                    animalStats sStats = suitor.GetComponentInParent<animalStats>();
+                    Debug.Log("Nearby Deer: " + sStats.nameTag);
+
+                    if ((sStats.gender != stats.gender) && sStats.lookingForMate)
+                    {
+                        Debug.Log("Suitable Deer: " + sStats.nameTag);
+                        suitors.Add(suitor);
+                    }
+                }
+
+                if (suitors.Count > 0)
+                {
+                    Collider mostAttractive = null;
+                    float maxAttract = 0;
+
+                    foreach (Collider suitor in suitors)
+                    {
+                        animalStats sStats = suitor.GetComponentInParent<animalStats>();
+
+                        if (sStats.attractiveness > maxAttract)
+                        {
+                            maxAttract = sStats.attractiveness;
+                            mostAttractive = suitor;
+                            Debug.Log("Attractive Deer: " + sStats.nameTag);
+                        }
+                    }
+
+                    if (mostAttractive != null)
+                    {
+                        stopWandering();
+                        bState = BehaviorState.Mating;
+                        Debug.Log("Attractive Deer: " + mostAttractive.GetComponentInParent<animalStats>().nameTag);
+
+                        if (!isMating)
+                        {
+                            Debug.Log("not isMating");
+                            mState = MovementState.Walking;
+                            targetTransform = mostAttractive.transform.position;
+
+                            Debug.Log((myTransform.position - mostAttractive.transform.position).sqrMagnitude);
+
+                            if ((myTransform.position - mostAttractive.transform.position).sqrMagnitude <= 2.3f)
+                            {
+                                Debug.Log("isMating");
+                                isMating = true;
+                                stats.currentMate = mostAttractive.GetComponentInParent<animalStats>();
+                            }
+                        }
+
+                    }
+                }
+            }
+        }
+    }
+
+    private void ObstacleDetection()
+    {
+        // Starting position of the rays (slightly above the ground)
+        Vector3 rayOrigin = myTransform.position + (Vector3.up * 1.3f); // + (myTransform.forward * .8f);
+
+        // Calculate the three ray directions
+        Vector3 forwardDirection = myTransform.forward;
+        Vector3 leftDirection = Quaternion.Euler(0f, -rayAngle, 0f) * forwardDirection;
+        Vector3 rightDirection = Quaternion.Euler(0f, rayAngle, 0f) * forwardDirection;
+
+        if(bState == BehaviorState.Mating)
+        {
+            obstacleLayer &= ~(1 << LayerMask.NameToLayer("Deer"));
+        }
+        else
+        {
+            obstacleLayer |= (1 << LayerMask.NameToLayer("Deer"));
+        }
+
+        // Cast the three rays
+        forwardHit = Physics.Raycast(rayOrigin, forwardDirection, out forwardHitInfo, rayDistance, obstacleLayer);
+        leftHit = Physics.Raycast(rayOrigin, leftDirection, out leftHitInfo, rayDistance, obstacleLayer);
+        rightHit = Physics.Raycast(rayOrigin, rightDirection, out rightHitInfo, rayDistance, obstacleLayer);
+
+        // Display the rays in the Scene view
+        Debug.DrawRay(rayOrigin, forwardDirection * rayDistance, forwardHit ? Color.red : Color.green);
+        Debug.DrawRay(rayOrigin, leftDirection * rayDistance, leftHit ? Color.red : Color.green);
+        Debug.DrawRay(rayOrigin, rightDirection * rayDistance, rightHit ? Color.red : Color.green);
+
+        // Check whether any ray detected an obstacle
+        if (forwardHit || leftHit || rightHit)
+        {
+            Debug.Log("Obstacle detected!");
+        }
+        else
+        {
+            Debug.Log("No obstacles detected.");
+        }
+    }
+
+    private void CalculateAvoidance()
+    {
+        if (nState == NavigationState.Default)
+        {
+            // No obstacle directly ahead means no avoidance is necessary
+            if (!forwardHit && !leftHit && !rightHit)
+            {
+                noDetect = true;
+                return;
+            }
+
+            // Determine available space on each side
+            float leftClearance = leftHit ? leftHitInfo.distance : rayDistance;
+            float rightClearance = rightHit ? rightHitInfo.distance : rayDistance;
+
+            
+
+            // Choose the direction with more available space
+            if (leftClearance > rightClearance)
+            {
+                AlterDirection(-1);
+                return;
+            }
+            else if (rightClearance > leftClearance)
+            {
+                AlterDirection(1);
+                return;
+            }
+
+            if (!leftHit && !rightHit)
+            {
+                if (noDetect)
+                {
+                    randomDirection = Random.value < 0.5f ? -1 : 1;
+                    noDetect = false;
+                }
+
+                AlterDirection(randomDirection);
+
+                return;
+            }
+
+            return;
+        }
+        
+    }
+
+    private void AlterDirection(int e)
+    {
+        Vector3 directionToTarget = targetTransform - myTransform.position;
+        float originalDistance = directionToTarget.magnitude;
+
+        Vector3 rotatedDirection = Quaternion.Euler(0f, turnSharpness * e, 0f) * directionToTarget;
+
+        rotatedDirection = rotatedDirection.normalized * (originalDistance + 0);
+
+        targetTransform = myTransform.position + rotatedDirection;
     }
 }
 

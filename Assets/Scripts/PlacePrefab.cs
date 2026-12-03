@@ -112,8 +112,12 @@ public class PlacePrefab : MonoBehaviour
                     randomRotation
                 );
 
-                animal.GetComponent<animalStats>().Initialize(gameController);
-                animal.GetComponent<animalStats>().setStats(selectedID, randomPrefab);
+                animalStats newStats = animal.GetComponent<animalStats>();
+
+                newStats.Initialize(gameController);
+                newStats.setStats(selectedID, randomPrefab);
+
+                animal.transform.localScale = new Vector3(newStats.scale, newStats.scale, newStats.scale);
 
                 placementTimer = placementInterval;
             }

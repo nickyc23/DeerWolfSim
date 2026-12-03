@@ -94,14 +94,14 @@ public class statsPanel : MonoBehaviour
         // The rest can change in real time
         ageText.text = $"Age: {stats.age}";
 
-        HealthBar.fillAmount = stats.health / stats.maxHealth;
-        healthText.text = stats.health.ToString();
+        HealthBar.fillAmount = stats.stamina / stats.maxStamina;
+        healthText.text = $"{stats.stamina.ToString()} / {stats.maxStamina.ToString()}";
 
         HungerBar.fillAmount = stats.hunger / stats.maxHunger;
-        hungerText.text = stats.hunger.ToString();
+        hungerText.text = $"{stats.hunger.ToString()} / {stats.maxHunger.ToString()}";
 
         ThirstBar.fillAmount = stats.thirst / stats.maxThirst;
-        thirstText.text = stats.thirst.ToString();
+        thirstText.text = $"{stats.thirst.ToString()} / {stats.maxThirst.ToString()}";
 
     }
     public void ChangeName()

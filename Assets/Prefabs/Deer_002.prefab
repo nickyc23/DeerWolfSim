@@ -344,18 +344,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ae9135878d5c8c44fac86c89a012c97e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeerBehavior
-  rotationSpeed: 90
-  turnSpeed: 2
   myTransform: {fileID: 0}
+  myCollider: {fileID: 0}
   targetTransform: {x: 0, y: 0, z: 0}
   rb: {fileID: 4200672702854648449}
   animator: {fileID: 4385146216363551764}
   enemyLayer:
     serializedVersion: 2
     m_Bits: 64
-  detectionRadius: 5
+  deerLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  obstacleLayer:
+    serializedVersion: 2
+    m_Bits: 384
   mState: 0
   bState: 0
+  nState: 0
+  canWander: 1
 --- !u!114 &-5756258138795702763
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -372,8 +378,8 @@ MonoBehaviour:
   age: 0
   gender: 0
   scale: 0
-  health: 0
-  maxHealth: 100
+  stamina: 0
+  maxStamina: 100
   hunger: 100
   maxHunger: 100
   hungerSpeed: 0
@@ -384,9 +390,15 @@ MonoBehaviour:
   thirstFloor: 0
   moveSpeedModifier: 0
   turnSpeed: 0
+  turnSharpness: 0
+  wanderRadius: 0
   foodRadius: 0
   dangerRadius: 0
   parents: []
+  children: []
+  attractiveness: 0
+  lookingForMate: 0
+  currentMate: {fileID: 0}
   isSick: 0
   isDead: 0
 --- !u!114 &-6758986462782427653

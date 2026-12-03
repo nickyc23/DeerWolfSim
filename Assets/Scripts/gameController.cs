@@ -158,5 +158,12 @@ public enum BehaviorState
     Default,
     Wandering,
     Hungry,
-    Afraid
+    Afraid,
+    Mating
+}
+
+public enum NavigationState
+{
+    Default,
+    Seeking
 }

@@ -97,6 +97,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 100010, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5471588158657665324}
+    - targetCorrespondingSourceObject: {fileID: 100010, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -7391047793889664333}
+    - targetCorrespondingSourceObject: {fileID: 100010, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -5811614973722708006}
   m_SourcePrefab: {fileID: 100100000, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
 --- !u!95 &3796050845312785444 stripped
 Animator:
@@ -176,3 +182,58 @@ MonoBehaviour:
   animator: {fileID: 3796050845312785444}
   mState: 0
   bState: 0
+--- !u!114 &-7391047793889664333
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3796050845320212462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bed298cb67210e146900fa478f4732f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::animalStats
+  nameTag: 
+  age: 0
+  gender: 0
+  scale: 0
+  stamina: 0
+  maxStamina: 100
+  hunger: 0
+  maxHunger: 100
+  hungerSpeed: 0
+  hungerFloor: 0
+  thirst: 0
+  maxThirst: 100
+  thirstSpeed: 0
+  thirstFloor: 0
+  moveSpeedModifier: 0
+  turnSpeed: 0
+  turnSharpness: 0
+  wanderRadius: 0
+  foodRadius: 0
+  dangerRadius: 0
+  parents: []
+  children: []
+  isSick: 0
+  lookingForMate: 0
+  isDead: 0
+--- !u!114 &-5811614973722708006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3796050845320212462}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outline
+  outlineMode: 0
+  outlineColor: {r: 1, g: 1, b: 1, a: 1}
+  outlineWidth: 3
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
