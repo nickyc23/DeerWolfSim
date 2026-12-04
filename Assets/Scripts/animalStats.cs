@@ -1,9 +1,12 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public class animalStats : MonoBehaviour
 {
     private gameController gameController;
+    private animalStats self;
 
+    public string species;
     public string nameTag;
     public int age;
     public int gender; // 0 is Male, 1 is Female
@@ -30,87 +33,222 @@ public class animalStats : MonoBehaviour
     public float foodRadius;
     public float dangerRadius;
 
-    public animalStats[] parents;
-    public animalStats[] children;
+    public List<animalStats> parents = new List<animalStats>();
+    public List<animalStats> children = new List<animalStats>();
 
-    public float attractiveness;
+    [System.NonSerialized] public float attractiveness;
     public bool lookingForMate;
     public animalStats currentMate;
 
+    [SerializeField] private GameObject adultPrefab;
+
+    public bool isHungry;
+    public bool isThirsty;
+    public bool isMature;
     public bool isSick;
     public bool isDead;
 
     public void Initialize(gameController controller)
     {
         gameController = controller;
+        self = gameObject.GetComponent<animalStats>();
     }
 
-    public void setStats(int ID, int prefabID)
+    private void Update()
     {
-        stamina = maxStamina;
-        hunger = maxHunger;
-        thirst = maxThirst;
+        if (isDead) return;
+        if (hunger <= hungerFloor)
+        {
+            isHungry = true;
+        }
 
-        attractiveness = 10;
+        if (thirst <= thirstFloor)
+        {
+            isThirsty = true;
+        }
 
+        if (age >= 5 && !isMature)
+        {
+            isMature = true;
+            GrowUp();
+        }
+    }
+
+    public void setStats(int ID, int prefabID = 0, animalStats nself = null)
+    {
         switch (ID)
         {
             case 0: // Random Deer
+                species = "Deer";
                 nameTag = "Deer #" + gameController.deerCount;
                 age = 5;
                 scale = 1;
                 gender = prefabID;
                 gameController.deerCount += 1;
+                isMature = true;
                 break;
             case 1: // Adult Male Deer
+                species = "Deer";
                 nameTag = "Deer #" + gameController.deerCount;
                 age = 5;
                 scale = 1;
                 gender = 0;
                 gameController.deerCount += 1;
+                isMature = true;
                 break;
             case 2: // Adult Female Deer
+                species = "Deer";
                 nameTag = "Deer #" + gameController.deerCount;
                 age = 5;
                 scale = 1;
                 gender = 1;
                 gameController.deerCount += 1;
+                isMature = true;
                 break;
             case 3: // Baby Deer 
+                species = "Deer";
                 nameTag = "Deer #" + gameController.deerCount;
                 age = 0;
                 scale = .6f;
                 gender = Random.Range(0, 2);
                 gameController.deerCount += 1;
+                isMature = false;
                 break;
             case 4: // Random Wolf
+                species = "Wolf";
                 nameTag = "Wolf #" + gameController.wolfCount;
                 age = 5;
                 scale = .5f;
                 gender = Random.Range(0, 2);
                 gameController.wolfCount += 1;
+                isMature = true;
                 break;
             case 5: // Adult Male Wolf
+                species = "Wolf";
                 nameTag = "Wolf #" + gameController.wolfCount;
                 age = 5;
                 scale = .5f;
                 gender = 0;
                 gameController.wolfCount += 1;
+                isMature = true;
                 break;
             case 6: // Adult Female Wolf
+                species = "Wolf";
                 nameTag = "Wolf #" + gameController.wolfCount;
                 age = 5;
                 scale = .5f;
                 gender = 1;
                 gameController.wolfCount += 1;
+                isMature = true;
                 break;
             case 7: // Baby Wolf 
+                species = "Wolf";
                 nameTag = "Wolf #" + gameController.wolfCount;
                 age = 0;
                 scale = .3f;
                 gender = Random.Range(0, 2);
                 gameController.wolfCount += 1;
+                isMature = false;
                 break;
+            case 8: //Baby M deer to Adult M Deer
+                {
+                    species = nself.species;
+                    nameTag = nself.nameTag;
+                    age = nself.age;
+                    gender = 0;
+                    scale = 1;
+                    isMature = true;
+
+                    stamina = nself.stamina;
+                    maxStamina = nself.maxStamina;
+
+                    hunger = nself.hunger;
+                    maxHunger = nself.maxHunger;
+                    hungerSpeed = nself.hungerSpeed;
+                    hungerFloor = nself.hungerFloor;
+
+                    thirst = nself.thirst;
+                    maxThirst = nself.maxThirst;
+                    thirstSpeed = nself.thirstSpeed;
+                    thirstFloor = nself.thirstFloor;
+
+                    moveSpeedModifier = nself.moveSpeedModifier;
+                    turnSpeed = nself.turnSpeed;
+                    turnSharpness = nself.turnSharpness;
+
+                    wanderRadius = nself.wanderRadius;
+                    foodRadius = nself.foodRadius;
+                    dangerRadius = nself.dangerRadius;
+
+                    parents = nself.parents;
+                    children = nself.children;
+
+                    attractiveness = nself.attractiveness;
+
+                    isHungry = nself.isHungry;
+                    isThirsty = nself.isThirsty;
+                    isSick = nself.isSick;
+                    return;
+                }
         }
+
+        stamina = maxStamina;
+        hunger = maxHunger;
+        thirst = maxThirst;
+
+        attractiveness = 10;
+    }
+
+    public void GrowUp()
+    {
+        if (isDead) return;
+        isMature = true;
+        if (species == "Deer")
+        {
+            if (gender == 1)
+            {
+                scale = 1;
+                transform.localScale = new Vector3(scale, scale, scale);
+            }
+            else if (gender == 0)
+            {
+                GameObject adult = Instantiate(
+                    adultPrefab,
+                    transform.position,
+                    transform.rotation);
+
+                animalStats newStats = adult.GetComponent<animalStats>();
+
+                newStats.Initialize(gameController);
+                newStats.setStats(8, 0, self);
+                adult.transform.localScale = Vector3.one * newStats.scale;
+                DeerWolfSim.HabitatAnimalBounds.Inherit(adult, gameObject);
+
+                if (parents.Count != 0 )
+                {
+                    foreach (animalStats parent in parents)
+                    {
+                        if (parent == null) continue;
+                        int index = parent.children.IndexOf(self);
+
+                        if (index >= 0) parent.children[index] = newStats;
+                    }
+                }
+
+                if (gameController != null && gameController.selectedCreature == gameObject)
+                {
+                    gameController.selectedCreature = adult;
+                    gameController.selectedStats = newStats;
+                }
+
+                Destroy(gameObject);
+            }
+        }
+        else if (species == "Wolf")
+        {
+            scale = .5f;
+            transform.localScale = new Vector3(scale, scale, scale);
+        }
+        GetComponent<DeerWolfSim.HabitatAnimalBounds>()?.RefreshRadius();
     }
 }

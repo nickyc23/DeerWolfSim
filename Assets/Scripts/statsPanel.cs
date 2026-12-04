@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -34,6 +35,7 @@ public class statsPanel : MonoBehaviour
     [SerializeField] private TMP_InputField nameField;
     [SerializeField] private TMP_Text ageText;
     [SerializeField] private TMP_Text parentText;
+    [SerializeField] private TMP_Text childrenText;
 
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -80,14 +82,23 @@ public class statsPanel : MonoBehaviour
             genderImage.sprite = genderSprite[stats.gender];
             genderImage.color = genderColors[stats.gender];
 
-            if (stats.parents.Length != 0)
+            if (stats.parents.Count != 0)
             {
-                parentText.text = 
-                    $"Parents: {stats.parents[0].nameTag}, {stats.parents[1].nameTag}";
+                parentText.text = $"Parents: {string.Join(", ", stats.parents.Select(parent => parent.nameTag))}";
+                //$"Parents: {stats.parents[0].nameTag}, {stats.parents[1].nameTag}";
             }
             else
             {
                 parentText.text = $"Parents: N/A";
+            }
+
+            if (stats.children.Count != 0)
+            {
+                childrenText.text = $"Children: {string.Join(", ", stats.children.Select(child => child.nameTag))}";
+            }
+            else
+            {
+                childrenText.text = $"Children: N/A";
             }
         }
 

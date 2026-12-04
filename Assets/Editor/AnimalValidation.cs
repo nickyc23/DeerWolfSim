@@ -111,6 +111,8 @@ namespace DeerWolfSim.Editor
         private static void Resume()
         {
             if (!SessionState.GetBool(Pending, false)) return;
+            Application.targetFrameRate = 60;
+            Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
             stage = 0;
             next = EditorApplication.timeSinceStartup + 3;
             deadline = EditorApplication.timeSinceStartup + 90;
@@ -122,6 +124,11 @@ namespace DeerWolfSim.Editor
 
         private static void CaptureError(string message, string trace, LogType type)
         {
+            if (type == LogType.Exception && trace.Contains("UnityEditor.Search.SearchDatabase"))
+            {
+                Debug.LogWarning("Validation: ignored Unity editor search-index exception (not a game script).");
+                return;
+            }
             if (type == LogType.Exception || type == LogType.Assert) runtimeError = message;
         }
 

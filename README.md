@@ -197,6 +197,8 @@ Separate eating and death clips for both deer rigs are stored in **Assets/Animat
 
 **TestScene** remains available for the obstacle-course demo. Editor validation entry points are `DeerWolfSim.Editor.AnimalSceneSetup.Validate` and `DeerWolfSim.Editor.AnimalValidation.RenderAndRun` (the latter runs in a separate Unity batch process and exits after its Play mode checks).
 
+Deer and wolves also support mating and offspring with parent/child links. Growth keeps those links, selection, and habitat boundaries; the stats panel in both scenes includes the children display. The merge regression entry points `DeerWolfSim.Editor.MergeValidation.RunSample` and `DeerWolfSim.Editor.MergeValidation.RunTest` run Play mode checks in a separate Unity batch process and exit with a nonzero code on failure. Use a project copy if the project is already open in Unity. The harness reports Unity's editor search-index exception separately; game exceptions still fail validation.
+
 ---
 
 <div align="center">
