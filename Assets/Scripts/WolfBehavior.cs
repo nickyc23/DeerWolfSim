@@ -1,15 +1,25 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 public class WolfBehavior : MonoBehaviour
 {
+    private gameController gameController;
+    private animalStats stats;
+
     private float moveSpeed;
     private float radiusOfSatisfaction;
+
+    private Vector3 currentDirection;
+    private float rotationSpeed = 360;
+    private float turnSpeed = 2f;
+    private float turnSharpness = 1f;
 
     private float wanderRadius;
 
     public Transform myTransform;
+    public Collider myCollider;
     public Vector3 targetTransform = Vector3.zero;
 
     [SerializeField] private Rigidbody rb;
@@ -17,89 +27,117 @@ public class WolfBehavior : MonoBehaviour
 
     [SerializeField] private Animator animator;
 
+    [SerializeField] private LayerMask wolfLayer;
+    [SerializeField] private LayerMask deerLayer;
+    [SerializeField] private LayerMask obstacleLayer;
+
+    private float rayDistance = 3f;
+    private float rayAngle = 20f;
+
+    private RaycastHit forwardHitInfo;
+    private RaycastHit leftHitInfo;
+    private RaycastHit rightHitInfo;
+
+    private bool forwardHit;
+    private bool leftHit;
+    private bool rightHit;
+
+    private bool noDetect = true;
+    private bool randDir = true;
+    int randomDirection;
+
+    private float mateDetectionRadius = 20f;
+    private float foodDetectionRadius = 10f;
+
+    private Collider[] wolves = new Collider[20];
+    private Collider[] deer = new Collider[40];
+
     public MovementState mState;
     public BehaviorState bState;
+    public NavigationState nState;
+
+    private Coroutine wanderingCoroutine;
+    private Coroutine matingCoroutine;
+
+    public bool canWander = false;
+    public bool isMating = false;
+
+    [SerializeField] private GameObject babyWolfPrefab;
 
     void Start()
     {
+        gameController = FindAnyObjectByType<gameController>();
+
         mState = MovementState.Idle;
         bState = BehaviorState.Default;
+        nState = NavigationState.Default;
+
+        stats = gameObject.GetComponent<animalStats>();
 
         myTransform = transform;
+        myCollider = gameObject.GetComponent<Collider>();
         wanderRadius = 8f;
 
-        //base Walk Speed = 2f
-        //base Run Speed = 8f
+        //base Walk Speed = 3f
+        //base Run Speed = ?f
         moveSpeed = 3f;
         radiusOfSatisfaction = .5f;
+        currentDirection = myTransform.forward;
     }
 
     void Update()
     {
         rb.angularVelocity = Vector3.zero;
 
-        if (bState == BehaviorState.Default)
+        ObstacleDetection();
+
+        if (bState == BehaviorState.Mating)
         {
-            bState = BehaviorState.Wandering;
-            StartCoroutine(Wandering());
+            radiusOfSatisfaction = 1.5f;
+        }
+        else
+        {
+            radiusOfSatisfaction = .5f;
         }
 
+        if (stats.currentMate != null)
+        {
+            stats.lookingForMate = false;
+
+            transform.Rotate(Vector3.up * 720f * Time.deltaTime);
+        }
+
+        if (stats.lookingForMate)
+        {
+            MateDetection();
+        }
+
+        if (bState == BehaviorState.Default && canWander)
+        {
+            bState = BehaviorState.Wandering;
+            wanderingCoroutine = StartCoroutine(Wandering());
+        }
 
         if (bState != BehaviorState.Default)
         {
             RunKinematicArrive();
         }
 
-        if (mState == MovementState.Walking)
+        if (mState == MovementState.Running)
+        {
+            animator.SetInteger("MoveState", 2);
+            moveSpeed = 8f;
+            rotationSpeed = 180f;
+        }
+        else if (mState == MovementState.Walking)
         {
             animator.SetInteger("MoveState", 1);
+            moveSpeed = 2f;
+            //rotationSpeed = 360f;
         }
         else
         {
             animator.SetInteger("MoveState", 0);
-        }
-    }
-
-    private void OnCollisionStay(Collision collision)
-    {
-
-        if (collision.gameObject.tag != "Obstacle")
-        {
-            return;
-        }
-        else
-        {
-
-            // Calculate vector from player to obstacle
-            Vector3 toObstacle = collision.gameObject.transform.position - myTransform.position;
-            toObstacle.Normalize();
-            toObstacle.y = 0f;
-
-            //Debug.DrawRay(myTransform.position + Vector3.up, toObstacle, Color.yellow);
-            //Debug.DrawRay(myTransform.position + Vector3.up, myTransform.right, Color.cyan);
-
-            float dot = Vector3.Dot(myTransform.right, toObstacle);
-            //print(dot);
-
-            // Obstacle is on the left of the obstacle -> push player right
-            if (dot < 0f)
-            {
-                avoidanceDirection = myTransform.right;
-            }
-            else
-            {
-                avoidanceDirection = -myTransform.right;
-            }
-        }
-
-        //Debug.Break ();
-    }
-
-    private void OnCollisionExit(Collision collision)
-    {
-        if (collision.gameObject.tag == "Obstacle")
-        {
-            avoidanceDirection = Vector3.zero;
         }
     }
 
@@ -110,9 +148,9 @@ public class WolfBehavior : MonoBehaviour
             return;
         }
 
-
         // Create vector from character to target
         Vector3 towardsTarget = targetTransform - myTransform.position;
+        towardsTarget.y = 0f;
 
         // Check to see if the character is close enough to the target
         if (towardsTarget.magnitude < radiusOfSatisfaction)
@@ -121,7 +159,12 @@ public class WolfBehavior : MonoBehaviour
             rb.linearVelocity = Vector3.zero;
             targetTransform = Vector3.zero;
             mState = MovementState.Idle;
-            bState = BehaviorState.Default;
+
+            if (bState != BehaviorState.Mating && bState != BehaviorState.Hungry)
+            {
+                bState = BehaviorState.Default;
+            }
+            currentDirection = myTransform.forward;
             return;
         }
 
@@ -129,42 +172,290 @@ public class WolfBehavior : MonoBehaviour
         towardsTarget.Normalize();
 
         // Combine target movement with obstacle avoidance
-        Vector3 moveDirection = towardsTarget + avoidanceDirection * 2f;
+        CalculateAvoidance();
+
+        Vector3 moveDirection = towardsTarget;
 
         moveDirection.Normalize();
 
+        // Make sure our desired direction is valid
+        if (moveDirection == Vector3.zero)
+        {
+            return;
+        }
+
+        // Initialize currentDirection if necessary
+        if (currentDirection == Vector3.zero)
+        {
+            currentDirection = moveDirection;
+        }
+
+        currentDirection = Vector3.RotateTowards(currentDirection, moveDirection, turnSpeed * Time.deltaTime, 0f);
+        currentDirection.y = 0f;
+        currentDirection.Normalize();
+
         // Face the target
-        Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
+        Quaternion targetRotation = Quaternion.LookRotation(currentDirection);
 
         // original turn speed = .1f
-        myTransform.rotation = Quaternion.Lerp(myTransform.rotation, targetRotation, 0.01f);
+        myTransform.rotation = Quaternion.RotateTowards(myTransform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
 
 
         // Move along our forward vector (the direction we're facing)
-        mState = MovementState.Walking;
-        rb.linearVelocity = moveDirection *= moveSpeed;
-
-
-        //Vector3 newPosition = myTransform.position;
-        //newPosition += myTransform.forward * moveSpeed * Time.deltaTime;
-
-        //myTransform.position = newPosition;
-
+        //rb.linearVelocity = currentDirection *= moveSpeed;
+        rb.linearVelocity = currentDirection * moveSpeed;
     }
 
     private IEnumerator Wandering()
     {
-        //Debug.Log("Wandering Start");
+        Debug.Log("Wandering Start");
 
         float waitTime = Random.Range(3f, 10f);
 
         yield return new WaitForSeconds(waitTime);
 
-        //Debug.Log("Waited for Seconds: " + waitTime);
+        Debug.Log("Waited for Seconds: " + waitTime);
 
         Vector2 randomOffset = Random.insideUnitCircle.normalized * wanderRadius;
 
         targetTransform = new Vector3(myTransform.position.x + randomOffset.x, 0f, myTransform.position.z + randomOffset.y);
+
+        mState = MovementState.Walking;
+    }
+
+    private void stopWandering()
+    {
+        if (wanderingCoroutine != null)
+        {
+            StopCoroutine(wanderingCoroutine);
+            Debug.Log("Wandering Stopped (hopefully)");
+        }
+    }
+
+    private void MateDetection()
+    {
+        Debug.Log("Detecting Mates");
+
+        if (stats.lookingForMate && bState != BehaviorState.Afraid && bState != BehaviorState.Hungry && !stats.isHungry && !stats.isThirsty)
+        {
+            List<Collider> suitors = new List<Collider> { };
+
+            int wolfCount = Physics.OverlapSphereNonAlloc(transform.position, mateDetectionRadius, wolves, wolfLayer);
+
+            Debug.Log("Wolf count: " + wolfCount);
+
+            if (wolfCount > 1)
+            {
+                for (int i = 0; i < wolfCount; i++)
+                {
+                    Collider suitor = wolves[i];
+
+                    animalStats sStats = suitor.GetComponentInParent<animalStats>();
+                    Debug.Log("Nearby Wolves: " + sStats.nameTag);
+
+                    if ((sStats.gender != stats.gender) && sStats.lookingForMate)
+                    {
+                        Debug.Log("Suitable Wolf: " + sStats.nameTag);
+                        suitors.Add(suitor);
+                    }
+                }
+
+                if (suitors.Count > 0)
+                {
+                    Collider mostAttractive = null;
+                    float maxAttract = 0;
+
+                    foreach (Collider suitor in suitors)
+                    {
+                        animalStats sStats = suitor.GetComponentInParent<animalStats>();
+
+                        if (sStats.attractiveness > maxAttract)
+                        {
+                            maxAttract = sStats.attractiveness;
+                            mostAttractive = suitor;
+                            Debug.Log("Attractive Wolf: " + sStats.nameTag);
+                        }
+                    }
+
+                    if (mostAttractive != null)
+                    {
+                        stopWandering();
+                        bState = BehaviorState.Mating;
+                        Debug.Log("Attractive Wolf: " + mostAttractive.GetComponentInParent<animalStats>().nameTag);
+
+                        if (!isMating)
+                        {
+                            mState = MovementState.Walking;
+
+                            if (noDetect)
+                            {
+                                targetTransform = mostAttractive.transform.position;
+                            }
+
+                            //Debug.Log((myTransform.position - mostAttractive.transform.position).sqrMagnitude);
+
+                            if ((myTransform.position - mostAttractive.transform.position).sqrMagnitude <= 2.3f)
+                            {
+                                Debug.Log("isMating");
+                                isMating = true;
+                                stats.currentMate = mostAttractive.GetComponentInParent<animalStats>();
+
+                                if (stats.gender == 1)
+                                {
+                                    matingCoroutine = StartCoroutine(SpawnChildren(mostAttractive.GetComponentInParent<animalStats>()));
+                                }
+                            }
+                        }
+
+                    }
+                }
+            }
+        }
+    }
+
+    private void ObstacleDetection()
+    {
+        // Starting position of the rays (slightly above the ground)
+        Vector3 rayOrigin = myTransform.position + (Vector3.up * 1.3f); // + (myTransform.forward * .8f);
+
+        // Calculate the three ray directions
+        Vector3 forwardDirection = myTransform.forward;
+        Vector3 leftDirection = Quaternion.Euler(0f, -rayAngle, 0f) * forwardDirection;
+        Vector3 rightDirection = Quaternion.Euler(0f, rayAngle, 0f) * forwardDirection;
+
+        if (bState == BehaviorState.Mating)
+        {
+            obstacleLayer &= ~(1 << LayerMask.NameToLayer("Wolf"));
+        }
+        else
+        {
+            obstacleLayer |= (1 << LayerMask.NameToLayer("Wolf"));
+        }
+
+        // Cast the three rays
+        forwardHit = Physics.Raycast(rayOrigin, forwardDirection, out forwardHitInfo, rayDistance, obstacleLayer);
+        leftHit = Physics.Raycast(rayOrigin, leftDirection, out leftHitInfo, rayDistance, obstacleLayer);
+        rightHit = Physics.Raycast(rayOrigin, rightDirection, out rightHitInfo, rayDistance, obstacleLayer);
+
+        // Display the rays in the Scene view
+        Debug.DrawRay(rayOrigin, forwardDirection * rayDistance, forwardHit ? Color.red : Color.green);
+        Debug.DrawRay(rayOrigin, leftDirection * rayDistance, leftHit ? Color.red : Color.green);
+        Debug.DrawRay(rayOrigin, rightDirection * rayDistance, rightHit ? Color.red : Color.green);
+
+        // Check whether any ray detected an obstacle
+        if (forwardHit || leftHit || rightHit)
+        {
+            Debug.Log("Obstacle detected!");
+        }
+        else
+        {
+            Debug.Log("No obstacles detected.");
+        }
+    }
+
+    private void CalculateAvoidance()
+    {
+        if (nState == NavigationState.Default)
+        {
+            // No obstacle directly ahead means no avoidance is necessary
+            if (!forwardHit && !leftHit && !rightHit)
+            {
+                noDetect = true;
+                randDir = true;
+                return;
+            }
+
+            // Determine available space on each side
+            float leftClearance = leftHit ? leftHitInfo.distance : rayDistance;
+            float rightClearance = rightHit ? rightHitInfo.distance : rayDistance;
+
+            noDetect = false;
+
+            // Choose the direction with more available space
+            if (leftClearance > rightClearance)
+            {
+                AlterDirection(-1);
+                return;
+            }
+            else if (rightClearance > leftClearance)
+            {
+                AlterDirection(1);
+                return;
+            }
+
+            if (!leftHit && !rightHit)
+            {
+                if (randDir)
+                {
+                    randomDirection = Random.value < 0.5f ? -1 : 1;
+                    randDir = false;
+                }
+
+                AlterDirection(randomDirection);
+
+                return;
+            }
+
+            return;
+        }
+
+    }
+
+    private void AlterDirection(int e)
+    {
+        Vector3 directionToTarget = targetTransform - myTransform.position;
+        float originalDistance = directionToTarget.magnitude;
+
+        Vector3 rotatedDirection = Quaternion.Euler(0f, turnSharpness * e, 0f) * directionToTarget;
+
+        rotatedDirection = rotatedDirection.normalized * (originalDistance + 0);
+
+        targetTransform = myTransform.position + rotatedDirection;
+    }
+
+    private IEnumerator SpawnChildren(animalStats partner)
+    {
+        WolfBehavior partnerBehavior = partner.GetComponentInParent<WolfBehavior>();
+
+        yield return new WaitForSeconds(5);
+
+        stats.currentMate = null;
+        partner.currentMate = null;
+
+        partner.lookingForMate = true;
+
+        bState = BehaviorState.Default;
+        partnerBehavior.bState = BehaviorState.Default;
+
+        isMating = false;
+        partnerBehavior.isMating = false;
+
+        CreateChild(partner);
+    }
+
+    private void CreateChild(animalStats partner)
+    {
+        Vector3 mother = myTransform.position;
+        Vector3 father = partner.transform.position;
+
+        Vector3 spawnPosition = Vector3.Lerp(mother, father, .5f);
+
+        float randomYRotation = Random.Range(0f, 360f);
+        Quaternion randomRotation = Quaternion.Euler(0f, randomYRotation, 0f);
+
+        GameObject baby = Instantiate(babyWolfPrefab, spawnPosition, randomRotation);
+        animalStats babyStats = baby.GetComponent<animalStats>();
+
+        babyStats.Initialize(gameController);
+        babyStats.setStats(7);
+
+        baby.transform.localScale = new Vector3(babyStats.scale, babyStats.scale, babyStats.scale);
+
+        stats.children.Add(babyStats);
+        partner.children.Add(babyStats);
+
+        babyStats.parents.Add(stats);
+        babyStats.parents.Add(partner);
     }
 }
 

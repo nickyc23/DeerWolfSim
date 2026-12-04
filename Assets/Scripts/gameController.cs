@@ -4,7 +4,7 @@ using static UnityEngine.GraphicsBuffer;
 
 public class gameController : MonoBehaviour
 {
-    public float gameSpeed = 1.0f;
+    public float gameSpeed;
 
     private tabPage tabPage;
     private statsPanel statsPanel;
@@ -28,12 +28,16 @@ public class gameController : MonoBehaviour
     {
         tabPage = FindAnyObjectByType<tabPage>();
         statsPanel = FindAnyObjectByType<statsPanel>();
+
+        gameSpeed = 1.0f;
     }
 
     // Update is called once per frame
     void Update()
     {
         CheckForCreatureHover();
+
+        Time.timeScale = gameSpeed;
     }
 
     private void CheckForCreatureHover()

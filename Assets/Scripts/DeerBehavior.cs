@@ -8,6 +8,7 @@ using static UnityEngine.UI.Image;
 
 public class DeerBehavior : MonoBehaviour
 {
+    private gameController gameController;
     private animalStats stats;
 
     private float moveSpeed;
@@ -45,6 +46,7 @@ public class DeerBehavior : MonoBehaviour
     private bool rightHit;
 
     private bool noDetect = true;
+    private bool randDir = true;
     int randomDirection;
 
     private float enemyDetectionRadius = 10f;
@@ -55,17 +57,24 @@ public class DeerBehavior : MonoBehaviour
     private Collider[] deer = new Collider[40];
     private Collider[] foodInRange = new Collider[20];
 
+    private float enemyDetectionTimer;
+
     public MovementState mState;
     public BehaviorState bState;
     public NavigationState nState;
 
     private Coroutine wanderingCoroutine;
+    private Coroutine matingCoroutine;
 
     public bool canWander = false;
-    private bool isMating = false;
+    public bool isMating = false;
+
+    [SerializeField] private GameObject babyDeerPrefab;
 
     void Start()
     {
+        gameController = FindAnyObjectByType<gameController>();
+
         mState = MovementState.Idle;
         bState = BehaviorState.Default;
         nState = NavigationState.Default;
@@ -89,7 +98,13 @@ public class DeerBehavior : MonoBehaviour
 
         ObstacleDetection();
 
-        StartCoroutine(EnemyDetection());
+        enemyDetectionTimer += Time.deltaTime;
+
+        if (enemyDetectionTimer >= .25f)
+        {
+            enemyDetectionTimer = 0f;
+            StartCoroutine(EnemyDetection());
+        }
 
         if (bState == BehaviorState.Mating)
         {
@@ -231,6 +246,14 @@ public class DeerBehavior : MonoBehaviour
             Debug.Log("Wandering Stopped (hopefully)");
         }
     }
+    private void stopMating()
+    {
+        if (matingCoroutine != null)
+        {
+            StopCoroutine(matingCoroutine);
+            Debug.Log("Mating Stopped (hopefully)");
+        }
+    }
 
     private IEnumerator EnemyDetection()
     {
@@ -239,6 +262,8 @@ public class DeerBehavior : MonoBehaviour
         if (enemyCount > 0)
         {
             stopWandering();
+            stopMating();
+
             bState = BehaviorState.Afraid;
             mState = MovementState.Running;
 
@@ -249,6 +274,7 @@ public class DeerBehavior : MonoBehaviour
                 Collider enemy = enemies[i];
 
                 Vector3 difference = transform.position - enemy.transform.position;
+                difference.y = 0f;
                 fleeDirection += difference;
             }
 
@@ -257,6 +283,8 @@ public class DeerBehavior : MonoBehaviour
                 fleeDirection.Normalize();
                 targetTransform = transform.position + fleeDirection * enemyDetectionRadius;
             }
+
+            yield return null;
         }
         else
         {
@@ -272,7 +300,7 @@ public class DeerBehavior : MonoBehaviour
     {
         Debug.Log("Detecting Mates");
 
-        if (stats.lookingForMate && bState != BehaviorState.Afraid && bState != BehaviorState.Hungry)
+        if (stats.lookingForMate && bState != BehaviorState.Afraid && bState != BehaviorState.Hungry && !stats.isHungry && !stats.isThirsty)
         {
             List<Collider> suitors = new List<Collider> { };
              
@@ -321,17 +349,25 @@ public class DeerBehavior : MonoBehaviour
 
                         if (!isMating)
                         {
-                            Debug.Log("not isMating");
                             mState = MovementState.Walking;
-                            targetTransform = mostAttractive.transform.position;
+                            
+                            if (noDetect)
+                            {
+                                targetTransform = mostAttractive.transform.position;
+                            }
 
-                            Debug.Log((myTransform.position - mostAttractive.transform.position).sqrMagnitude);
+                            //Debug.Log((myTransform.position - mostAttractive.transform.position).sqrMagnitude);
 
                             if ((myTransform.position - mostAttractive.transform.position).sqrMagnitude <= 2.3f)
                             {
                                 Debug.Log("isMating");
                                 isMating = true;
                                 stats.currentMate = mostAttractive.GetComponentInParent<animalStats>();
+
+                                if (stats.gender == 1)
+                                {
+                                    matingCoroutine = StartCoroutine(SpawnChildren(mostAttractive.GetComponentInParent<animalStats>()));
+                                }
                             }
                         }
 
@@ -389,6 +425,7 @@ public class DeerBehavior : MonoBehaviour
             if (!forwardHit && !leftHit && !rightHit)
             {
                 noDetect = true;
+                randDir = true;
                 return;
             }
 
@@ -396,7 +433,7 @@ public class DeerBehavior : MonoBehaviour
             float leftClearance = leftHit ? leftHitInfo.distance : rayDistance;
             float rightClearance = rightHit ? rightHitInfo.distance : rayDistance;
 
-            
+            noDetect = false;
 
             // Choose the direction with more available space
             if (leftClearance > rightClearance)
@@ -412,10 +449,10 @@ public class DeerBehavior : MonoBehaviour
 
             if (!leftHit && !rightHit)
             {
-                if (noDetect)
+                if (randDir)
                 {
                     randomDirection = Random.value < 0.5f ? -1 : 1;
-                    noDetect = false;
+                    randDir = false;
                 }
 
                 AlterDirection(randomDirection);
@@ -438,6 +475,51 @@ public class DeerBehavior : MonoBehaviour
         rotatedDirection = rotatedDirection.normalized * (originalDistance + 0);
 
         targetTransform = myTransform.position + rotatedDirection;
+    }
+
+    private IEnumerator SpawnChildren(animalStats partner)
+    {
+        DeerBehavior partnerBehavior = partner.GetComponentInParent<DeerBehavior>();
+
+        yield return new WaitForSeconds(5);
+
+        stats.currentMate = null;
+        partner.currentMate = null;
+
+        partner.lookingForMate = true;
+
+        bState = BehaviorState.Default;
+        partnerBehavior.bState = BehaviorState.Default;
+
+        isMating = false;
+        partnerBehavior.isMating = false;
+
+        CreateChild(partner);
+    }
+
+    private void CreateChild(animalStats partner)
+    {
+        Vector3 mother = myTransform.position;
+        Vector3 father = partner.transform.position;
+
+        Vector3 spawnPosition = Vector3.Lerp(mother, father, .5f);
+
+        float randomYRotation = Random.Range(0f, 360f);
+        Quaternion randomRotation = Quaternion.Euler(0f, randomYRotation, 0f);
+
+        GameObject baby = Instantiate(babyDeerPrefab, spawnPosition, randomRotation);
+        animalStats babyStats = baby.GetComponent<animalStats>();
+
+        babyStats.Initialize(gameController);
+        babyStats.setStats(3);
+
+        baby.transform.localScale = new Vector3(babyStats.scale, babyStats.scale, babyStats.scale);
+
+        stats.children.Add(babyStats);
+        partner.children.Add(babyStats);
+
+        babyStats.parents.Add(stats);
+        babyStats.parents.Add(partner);
     }
 }
 
