@@ -113,6 +113,7 @@ public class WolfBehavior : MonoBehaviour
 
         // Create vector from character to target
         Vector3 towardsTarget = targetTransform - myTransform.position;
+        towardsTarget.y = 0f;
 
         // Check to see if the character is close enough to the target
         if (towardsTarget.magnitude < radiusOfSatisfaction)
@@ -164,7 +165,7 @@ public class WolfBehavior : MonoBehaviour
 
         Vector2 randomOffset = Random.insideUnitCircle.normalized * wanderRadius;
 
-        targetTransform = new Vector3(myTransform.position.x + randomOffset.x, 0f, myTransform.position.z + randomOffset.y);
+        targetTransform = new Vector3(myTransform.position.x + randomOffset.x, myTransform.position.y, myTransform.position.z + randomOffset.y);
     }
 }
 

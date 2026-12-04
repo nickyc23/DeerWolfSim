@@ -8,6 +8,7 @@ public class gameController : MonoBehaviour
 
     private tabPage tabPage;
     private statsPanel statsPanel;
+    private PlacePrefab placement;
 
     public bool creatureSelected = false;
     public GameObject selectedCreature;
@@ -28,6 +29,7 @@ public class gameController : MonoBehaviour
     {
         tabPage = FindAnyObjectByType<tabPage>();
         statsPanel = FindAnyObjectByType<statsPanel>();
+        placement = FindAnyObjectByType<PlacePrefab>(FindObjectsInactive.Include);
     }
 
     // Update is called once per frame
@@ -38,6 +40,11 @@ public class gameController : MonoBehaviour
 
     private void CheckForCreatureHover()
     {
+        if (placement != null && placement.IsPlacing)
+        {
+            UpdateHover(null);
+            return;
+        }
         // Does not interact with creatures when hovering over UI
         if (EventSystem.current != null &&
             EventSystem.current.IsPointerOverGameObject())

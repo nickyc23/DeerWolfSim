@@ -63,6 +63,28 @@ public class DeerBehavior : MonoBehaviour
 
     public bool canWander = false;
     private bool isMating = false;
+    private bool deathStarted;
+
+    [ContextMenu("Start Eating")]
+    public void StartEating()
+    {
+        if (!Application.isPlaying || stats == null || stats.isDead) return;
+        stopWandering();
+        targetTransform = Vector3.zero;
+        bState = BehaviorState.Hungry;
+    }
+
+    [ContextMenu("Stop Eating")]
+    public void StopEating()
+    {
+        if (bState == BehaviorState.Hungry) bState = BehaviorState.Default;
+    }
+
+    [ContextMenu("Die")]
+    public void Die()
+    {
+        if (Application.isPlaying && stats != null) stats.isDead = true;
+    }
 
     void Start()
     {
@@ -85,11 +107,41 @@ public class DeerBehavior : MonoBehaviour
 
     void Update()
     {
+        if (stats.isDead || deathStarted)
+        {
+            if (!deathStarted)
+            {
+                deathStarted = true;
+                StopAllCoroutines();
+                targetTransform = Vector3.zero;
+                stats.lookingForMate = false;
+                stats.currentMate = null;
+                mState = MovementState.Idle;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                rb.isKinematic = true;
+                animator.SetBool("IsEating", false);
+                animator.SetBool("IsDead", true);
+            }
+            return;
+        }
+
         rb.angularVelocity = Vector3.zero;
 
         ObstacleDetection();
 
         StartCoroutine(EnemyDetection());
+
+        bool eating = bState == BehaviorState.Hungry && targetTransform == Vector3.zero;
+        animator.SetBool("IsEating", eating);
+        if (eating)
+        {
+            stopWandering();
+            rb.linearVelocity = Vector3.zero;
+            mState = MovementState.Idle;
+            animator.SetInteger("MoveState", 0);
+            return;
+        }
 
         if (bState == BehaviorState.Mating)
         {
@@ -218,7 +270,7 @@ public class DeerBehavior : MonoBehaviour
 
         Vector2 randomOffset = Random.insideUnitCircle.normalized * wanderRadius;
 
-        targetTransform = new Vector3(myTransform.position.x + randomOffset.x, 0f, myTransform.position.z + randomOffset.y);
+        targetTransform = new Vector3(myTransform.position.x + randomOffset.x, myTransform.position.y, myTransform.position.z + randomOffset.y);
 
         mState = MovementState.Walking;
     }
@@ -228,7 +280,7 @@ public class DeerBehavior : MonoBehaviour
         if (wanderingCoroutine != null)
         {
             StopCoroutine(wanderingCoroutine);
-            Debug.Log("Wandering Stopped (hopefully)");
+            wanderingCoroutine = null;
         }
     }
 
@@ -289,7 +341,7 @@ public class DeerBehavior : MonoBehaviour
                     animalStats sStats = suitor.GetComponentInParent<animalStats>();
                     Debug.Log("Nearby Deer: " + sStats.nameTag);
 
-                    if ((sStats.gender != stats.gender) && sStats.lookingForMate)
+                    if (!sStats.isDead && (sStats.gender != stats.gender) && sStats.lookingForMate)
                     {
                         Debug.Log("Suitable Deer: " + sStats.nameTag);
                         suitors.Add(suitor);
@@ -370,15 +422,6 @@ public class DeerBehavior : MonoBehaviour
         Debug.DrawRay(rayOrigin, leftDirection * rayDistance, leftHit ? Color.red : Color.green);
         Debug.DrawRay(rayOrigin, rightDirection * rayDistance, rightHit ? Color.red : Color.green);
 
-        // Check whether any ray detected an obstacle
-        if (forwardHit || leftHit || rightHit)
-        {
-            Debug.Log("Obstacle detected!");
-        }
-        else
-        {
-            Debug.Log("No obstacles detected.");
-        }
     }
 
     private void CalculateAvoidance()
