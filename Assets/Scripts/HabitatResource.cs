@@ -6,9 +6,12 @@ namespace DeerWolfSim
     [DisallowMultipleComponent]
     public sealed class HabitatResource : MonoBehaviour
     {
-        public enum ResourceKind { Grass, Water }
+        public enum ResourceKind { Grass, Water, Meat }
 
         [SerializeField] private ResourceKind kind;
+        [SerializeField] private bool canRegrow = true;
+        [Tooltip("Use all child renderers when no explicit renderer list is supplied.")]
+        [SerializeField] private bool useChildRenderers;
         [Min(0.01f)] [SerializeField] private float capacity = 100;
         [Tooltip("Only these renderers disappear when empty. Keep the root object alive for regrowth.")]
         [SerializeField] private Renderer[] resourceRenderers = Array.Empty<Renderer>();
@@ -22,16 +25,19 @@ namespace DeerWolfSim
         private float displayedAmount = -1;
 
         public ResourceKind Kind => kind;
+        public bool CanRegrow => canRegrow;
         public float Capacity => stock?.Capacity ?? capacity;
         public float Amount => stock?.Amount ?? capacity;
         public bool IsDepleted => stock != null && stock.IsDepleted;
         public bool HasClock => clock != null;
         public int NextRecoveryDays => stock?.NextRecoveryDays ?? 1;
-        public double DaysUntilRegrowth => IsDepleted ? Math.Max(0, stock.RegrowAt - clock.TotalDays) : 0;
+        public double DaysUntilRegrowth => IsDepleted && canRegrow ? Math.Max(0, stock.RegrowAt - clock.TotalDays) : 0;
         public event Action<HabitatResource> AmountChanged;
 
         private void Awake()
         {
+            if (useChildRenderers && resourceRenderers.Length == 0)
+                resourceRenderers = GetComponentsInChildren<Renderer>(true);
             rendererEnabled = new bool[resourceRenderers.Length];
             for (int i = 0; i < resourceRenderers.Length; i++)
                 rendererEnabled[i] = resourceRenderers[i] != null && resourceRenderers[i].enabled;
@@ -57,7 +63,7 @@ namespace DeerWolfSim
             if (clock == simulationClock) return;
             if (clock != null) throw new InvalidOperationException("Cannot replace a resource's clock during its lifetime.");
             clock = simulationClock;
-            stock = new ResourceRegrowth(capacity, clock.TotalDays);
+            stock = new ResourceRegrowth(capacity, clock.TotalDays, canRegrow);
             Refresh();
         }
 
