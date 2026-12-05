@@ -57,7 +57,7 @@ public class DeerBehavior : MonoBehaviour
     private Collider[] deer = new Collider[40];
     private Collider[] foodInRange = new Collider[20];
 
-    private float enemyDetectionTimer;
+    //private float enemyDetectionTimer;
 
     public MovementState mState;
     public BehaviorState bState;
@@ -69,29 +69,12 @@ public class DeerBehavior : MonoBehaviour
     public bool canWander = false;
     public bool isMating = false;
     [SerializeField] private GameObject babyDeerPrefab;
+
+    private float runTimer = 0;
+    private float jukeTimer = 0;
+    Quaternion jukeAngle = Quaternion.identity;
+
     private bool deathStarted;
-
-    [ContextMenu("Start Eating")]
-    public void StartEating()
-    {
-        if (!Application.isPlaying || stats == null || stats.isDead) return;
-        stopWandering();
-        stopMating();
-        targetTransform = Vector3.zero;
-        bState = BehaviorState.Hungry;
-    }
-
-    [ContextMenu("Stop Eating")]
-    public void StopEating()
-    {
-        if (bState == BehaviorState.Hungry) bState = BehaviorState.Default;
-    }
-
-    [ContextMenu("Die")]
-    public void Die()
-    {
-        if (Application.isPlaying && stats != null) stats.isDead = true;
-    }
 
     void Start()
     {
@@ -112,6 +95,8 @@ public class DeerBehavior : MonoBehaviour
         moveSpeed = 2f;
         radiusOfSatisfaction = .5f;
         currentDirection = myTransform.forward;
+
+        jukeTimer = Random.Range(2, 5);
     }
 
     void Update()
@@ -140,15 +125,18 @@ public class DeerBehavior : MonoBehaviour
 
         ObstacleDetection();
 
-        enemyDetectionTimer += Time.deltaTime;
+        StartCoroutine(EnemyDetection());
 
-        if (enemyDetectionTimer >= .25f)
-        {
-            enemyDetectionTimer = 0f;
-            StartCoroutine(EnemyDetection());
-        }
+        //enemyDetectionTimer += Time.deltaTime;
+
+        //if (enemyDetectionTimer >= .25f)
+        //{
+        //    enemyDetectionTimer = 0f;
+        //    StartCoroutine(EnemyDetection());
+        //}
 
         bool eating = bState == BehaviorState.Hungry && targetTransform == Vector3.zero;
+
         animator.SetBool("IsEating", eating);
         if (eating)
         {
@@ -175,7 +163,7 @@ public class DeerBehavior : MonoBehaviour
             transform.Rotate(Vector3.up * 720f * Time.deltaTime);
         }
 
-        if (stats.lookingForMate)
+        if (stats.lookingForMate && !stats.isHungry && !stats.isThirsty)
         {
             MateDetection();
         }
@@ -186,16 +174,47 @@ public class DeerBehavior : MonoBehaviour
             wanderingCoroutine = StartCoroutine(Wandering());
         }
 
+        if (bState == BehaviorState.Mating || bState == BehaviorState.Hungry)
+        {
+            nState = NavigationState.Seeking;
+        }
+        else
+        {
+            nState = NavigationState.Default;
+        }
+
         if (bState != BehaviorState.Default)
         {
             RunKinematicArrive();
         }
 
+        if (mState == MovementState.Running && stats.isExhausted)
+        {
+            mState = MovementState.Walking;
+        }
+
         if (mState == MovementState.Running)
+        {
+            stats.isRunning = true;
+        }
+        else
+        {
+            stats.isRunning = false;
+        }
+
+            if (mState == MovementState.Running)
         {
             animator.SetInteger("MoveState", 2);
             moveSpeed = 8f;
             rotationSpeed = 180f;
+
+            runTimer += Time.deltaTime;
+
+            if (runTimer >= 1 && stats.stamina != 0)
+            {
+                runTimer = 0;
+                stats.stamina--;
+            }
         }
         else if (mState == MovementState.Walking)
         {
@@ -325,18 +344,26 @@ public class DeerBehavior : MonoBehaviour
 
     private IEnumerator EnemyDetection()
     {
+        // Checks in a radius around the deer for wolves
         int enemyCount = Physics.OverlapSphereNonAlloc(transform.position, enemyDetectionRadius, enemies, enemyLayer);
 
+        // If there are wolves:
         if (enemyCount > 0)
         {
             stopWandering();
             stopMating();
 
             bState = BehaviorState.Afraid;
-            mState = MovementState.Running;
+
+            // Still moves away if exhausted, but only walks
+            if (!stats.isExhausted)
+            {
+                mState = MovementState.Running;
+            }
 
             Vector3 fleeDirection = Vector3.zero;
 
+            // Combines the positions of all wolves relative to the deer and runs in the average opposite direction
             for (int i = 0; i < enemyCount; i++)
             {
                 Collider enemy = enemies[i];
@@ -346,9 +373,33 @@ public class DeerBehavior : MonoBehaviour
                 fleeDirection += difference;
             }
 
+            // Allows the deer to move more erratically 
             if (fleeDirection != Vector3.zero)
             {
                 fleeDirection.Normalize();
+
+                if (mState == MovementState.Running)
+                {
+                    jukeTimer -= Time.deltaTime;
+
+                    if (jukeTimer <= 0)
+                    {
+                        float randomAngle = Random.Range(-180, 180);
+
+                        jukeAngle = Quaternion.Euler(0, randomAngle, 0);
+
+                        jukeTimer = Random.Range(1, 5);
+                    }
+                }
+                else
+                {
+                    jukeAngle = Quaternion.identity;
+                    jukeTimer = Random.Range(1, 5);
+                }
+                
+
+                fleeDirection = jukeAngle * fleeDirection;
+
                 targetTransform = transform.position + fleeDirection * enemyDetectionRadius;
             }
 
@@ -358,6 +409,7 @@ public class DeerBehavior : MonoBehaviour
         {
             if (bState == BehaviorState.Afraid)
             {
+                // Continues moving away from wolves for 2 seconds after exiting range
                 yield return new WaitForSeconds(2);
                 //bState = BehaviorState.Default;
             }
@@ -368,7 +420,7 @@ public class DeerBehavior : MonoBehaviour
     {
         Debug.Log("Detecting Mates");
 
-        if (stats.lookingForMate && bState != BehaviorState.Afraid && bState != BehaviorState.Hungry && !stats.isHungry && !stats.isThirsty)
+        if (stats.lookingForMate && bState != BehaviorState.Afraid && bState != BehaviorState.Hungry)
         {
             List<Collider> suitors = new List<Collider> { };
 
@@ -478,50 +530,46 @@ public class DeerBehavior : MonoBehaviour
 
     private void CalculateAvoidance()
     {
-        if (nState == NavigationState.Default)
+        // No obstacle directly ahead means no avoidance is necessary
+        if (!forwardHit && !leftHit && !rightHit)
         {
-            // No obstacle directly ahead means no avoidance is necessary
-            if (!forwardHit && !leftHit && !rightHit)
+            noDetect = true;
+            randDir = true;
+            return;
+        }
+
+        // Determine available space on each side
+        float leftClearance = leftHit ? leftHitInfo.distance : rayDistance;
+        float rightClearance = rightHit ? rightHitInfo.distance : rayDistance;
+
+        noDetect = false;
+
+        // Choose the direction with more available space
+        if (leftClearance > rightClearance)
+        {
+            AlterDirection(-1);
+            return;
+        }
+        else if (rightClearance > leftClearance)
+        {
+            AlterDirection(1);
+            return;
+        }
+
+        if (!leftHit && !rightHit)
+        {
+            if (randDir)
             {
-                noDetect = true;
-                randDir = true;
-                return;
+                randomDirection = Random.value < 0.5f ? -1 : 1;
+                randDir = false;
             }
 
-            // Determine available space on each side
-            float leftClearance = leftHit ? leftHitInfo.distance : rayDistance;
-            float rightClearance = rightHit ? rightHitInfo.distance : rayDistance;
-
-            noDetect = false;
-
-            // Choose the direction with more available space
-            if (leftClearance > rightClearance)
-            {
-                AlterDirection(-1);
-                return;
-            }
-            else if (rightClearance > leftClearance)
-            {
-                AlterDirection(1);
-                return;
-            }
-
-            if (!leftHit && !rightHit)
-            {
-                if (randDir)
-                {
-                    randomDirection = Random.value < 0.5f ? -1 : 1;
-                    randDir = false;
-                }
-
-                AlterDirection(randomDirection);
-
-                return;
-            }
+            AlterDirection(randomDirection);
 
             return;
         }
 
+        return;
     }
 
     private void AlterDirection(int e)
@@ -531,7 +579,10 @@ public class DeerBehavior : MonoBehaviour
 
         Vector3 rotatedDirection = Quaternion.Euler(0f, turnSharpness * e, 0f) * directionToTarget;
 
-        rotatedDirection = rotatedDirection.normalized * (originalDistance + 0);
+        if (nState == NavigationState.Default)
+        {
+            rotatedDirection = rotatedDirection.normalized * (originalDistance + 0);
+        }
 
         targetTransform = myTransform.position + rotatedDirection;
     }
@@ -586,6 +637,28 @@ public class DeerBehavior : MonoBehaviour
 
         babyStats.parents.Add(stats);
         babyStats.parents.Add(partner);
+    }
+
+    [ContextMenu("Start Eating")]
+    public void StartEating()
+    {
+        if (!Application.isPlaying || stats == null || stats.isDead) return;
+        stopWandering();
+        stopMating();
+        targetTransform = Vector3.zero;
+        bState = BehaviorState.Hungry;
+    }
+
+    [ContextMenu("Stop Eating")]
+    public void StopEating()
+    {
+        if (bState == BehaviorState.Hungry) bState = BehaviorState.Default;
+    }
+
+    [ContextMenu("Die")]
+    public void Die()
+    {
+        if (Application.isPlaying && stats != null) stats.isDead = true;
     }
 }
 

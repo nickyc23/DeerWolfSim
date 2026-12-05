@@ -1,5 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
+using Unity.AppUI.Editor;
+using UnityEditor.Build;
 
 public class animalStats : MonoBehaviour
 {
@@ -13,17 +15,17 @@ public class animalStats : MonoBehaviour
     public float scale;
 
     public float stamina;
-    public float maxStamina = 100; 
+    public float maxStamina = 10; 
 
     public float hunger;
     public float maxHunger = 100;
     public float hungerSpeed;
-    public float hungerFloor; // percentage
+    public float hungerFloor = .7f; // percentage
 
     public float thirst;
     public float maxThirst = 100;
     public float thirstSpeed;
-    public float thirstFloor; // percentage
+    public float thirstFloor = .7f; // percentage
 
     public float moveSpeedModifier;
     public float turnSpeed;
@@ -42,11 +44,15 @@ public class animalStats : MonoBehaviour
 
     [SerializeField] private GameObject adultPrefab;
 
-    public bool isHungry;
-    public bool isThirsty;
+    public bool isHungry = false;
+    public bool isThirsty = false;
     public bool isMature;
-    public bool isSick;
-    public bool isDead;
+    public bool isSick = false;
+    public bool isDead = false;
+    public bool isRunning = false;
+
+    public float exhaustionTimer = 0;
+    public bool isExhausted = false;
 
     public void Initialize(gameController controller)
     {
@@ -57,14 +63,59 @@ public class animalStats : MonoBehaviour
     private void Update()
     {
         if (isDead) return;
+
+        if (stamina == 0 && !isExhausted)
+        {
+            isExhausted = true;
+        }
+
+        if (isExhausted)
+        {
+            exhaustionTimer += Time.deltaTime;
+
+            if (exhaustionTimer >= 2)
+            {
+                exhaustionTimer = 0;
+                stamina++;
+            }
+        }
+        else if (!isExhausted && !isRunning)
+        {
+            exhaustionTimer += Time.deltaTime;
+
+            if (exhaustionTimer >= 1)
+            {
+                exhaustionTimer = 0;
+                
+                if (stamina < maxStamina)
+                {
+                    stamina++;
+                }
+            }
+        }
+
+        if (isExhausted & stamina == maxStamina)
+        {
+            isExhausted = false;
+        }
+
         if (hunger <= maxHunger * hungerFloor)
         {
             isHungry = true;
+            Debug.Log("is Hungry");
+        }
+        else
+        {
+            isHungry = false;
         }
 
         if (thirst <= maxThirst * thirstFloor)
         {
             isThirsty = true;
+        }
+        else
+        {
+            isThirsty = false;
         }
 
         if (age >= 5 && !isMature)

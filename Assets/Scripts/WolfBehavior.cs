@@ -47,7 +47,7 @@ public class WolfBehavior : MonoBehaviour
     int randomDirection;
 
     private float mateDetectionRadius = 20f;
-    private float foodDetectionRadius = 10f;
+    private float foodDetectionRadius = 20f;
 
     private Collider[] wolves = new Collider[20];
     private Collider[] deer = new Collider[40];
@@ -61,6 +61,11 @@ public class WolfBehavior : MonoBehaviour
 
     public bool canWander = false;
     public bool isMating = false;
+
+    private DeerBehavior selectedDeer;
+    private float chaseStartDistance = 8f;
+    private float attackDistance = 2f;
+    private float runTimer = 0;
 
     [SerializeField] private GameObject babyWolfPrefab;
 
@@ -107,15 +112,29 @@ public class WolfBehavior : MonoBehaviour
             transform.Rotate(Vector3.up * 720f * Time.deltaTime);
         }
 
-        if (stats.lookingForMate)
+        if (stats.lookingForMate && !stats.isHungry && !stats.isThirsty)
         {
             MateDetection();
+        }
+
+        if (stats.isHungry && !stats.isExhausted)
+        {
+            FoodDetection();
         }
 
         if (bState == BehaviorState.Default && canWander)
         {
             bState = BehaviorState.Wandering;
             wanderingCoroutine = StartCoroutine(Wandering());
+        }
+
+        if (bState == BehaviorState.Mating || bState == BehaviorState.Hungry)
+        {
+            nState = NavigationState.Seeking;
+        }
+        else
+        {
+            nState = NavigationState.Default;
         }
 
         if (bState != BehaviorState.Default)
@@ -125,9 +144,32 @@ public class WolfBehavior : MonoBehaviour
 
         if (mState == MovementState.Running)
         {
+            stats.isRunning = true;
+        }
+        else
+        {
+            stats.isRunning = false;
+        }
+
+        if (mState == MovementState.Running && stats.isExhausted)
+        {
+            bState = BehaviorState.Wandering;
+            mState = MovementState.Walking;
+        }
+
+        if (mState == MovementState.Running)
+        {
             animator.SetInteger("MoveState", 2);
-            moveSpeed = 8f;
+            moveSpeed = 8.1f;
             rotationSpeed = 180f;
+
+            runTimer += Time.deltaTime;
+
+            if (runTimer >= 1 && stats.stamina != 0)
+            {
+                runTimer = 0;
+                stats.stamina--;
+            }
         }
         else if (mState == MovementState.Walking)
         {
@@ -155,6 +197,8 @@ public class WolfBehavior : MonoBehaviour
         // Check to see if the character is close enough to the target
         if (towardsTarget.magnitude < radiusOfSatisfaction)
         {
+            Debug.Log("Reached destination");
+
             // Close enough to stop
             rb.linearVelocity = Vector3.zero;
             targetTransform = Vector3.zero;
@@ -234,9 +278,9 @@ public class WolfBehavior : MonoBehaviour
 
     private void MateDetection()
     {
-        Debug.Log("Detecting Mates");
+        //Debug.Log("Detecting Mates");
 
-        if (stats.lookingForMate && bState != BehaviorState.Afraid && bState != BehaviorState.Hungry && !stats.isHungry && !stats.isThirsty)
+        if (stats.lookingForMate && bState != BehaviorState.Afraid && bState != BehaviorState.Hungry)
         {
             List<Collider> suitors = new List<Collider> { };
 
@@ -353,52 +397,148 @@ public class WolfBehavior : MonoBehaviour
         }
     }
 
-    private void CalculateAvoidance()
+    private void FoodDetection()
     {
-        if (nState == NavigationState.Default)
+        float weakestStat = 100;
+        animalStats weakest = null;
+
+        int deerCount = Physics.OverlapSphereNonAlloc(transform.position, foodDetectionRadius, deer, deerLayer);
+
+        if (deerCount > 0)
         {
-            // No obstacle directly ahead means no avoidance is necessary
-            if (!forwardHit && !leftHit && !rightHit)
-            {
-                noDetect = true;
-                randDir = true;
-                return;
-            }
+            Debug.Log("Detecting deer in range");
 
-            // Determine available space on each side
-            float leftClearance = leftHit ? leftHitInfo.distance : rayDistance;
-            float rightClearance = rightHit ? rightHitInfo.distance : rayDistance;
-
-            noDetect = false;
-
-            // Choose the direction with more available space
-            if (leftClearance > rightClearance)
+            for (int i = 0; i < deerCount; i++)
             {
-                AlterDirection(-1);
-                return;
-            }
-            else if (rightClearance > leftClearance)
-            {
-                AlterDirection(1);
-                return;
-            }
+                Collider prey = deer[i];
 
-            if (!leftHit && !rightHit)
-            {
-                if (randDir)
+                if (prey.GetComponentInParent<DeerBehavior>() == selectedDeer)
                 {
-                    randomDirection = Random.value < 0.5f ? -1 : 1;
-                    randDir = false;
+                    continue;
                 }
 
-                AlterDirection(randomDirection);
+                animalStats preyStats = prey.GetComponentInParent<animalStats>();
 
+                float weightedWeakness = preyStats.stamina;
+                if (!preyStats.isMature)
+                {
+                    weightedWeakness += 5;
+                }
+
+                if (weightedWeakness < weakestStat)
+                {
+                    weakestStat = weightedWeakness;
+                    weakest = preyStats;
+                }
+                else if (weightedWeakness == weakestStat)
+                {
+                    if (preyStats.isMature && !weakest.isMature)
+                    {
+                        weakestStat = weightedWeakness;
+                        weakest = preyStats;
+                    }
+                }
+            }
+
+            if (weakest != null && selectedDeer == null)
+            {
+                selectedDeer = weakest.GetComponentInParent<DeerBehavior>();
+            }
+            else if (selectedDeer != null)
+            {
+                if (weakestStat < selectedDeer.GetComponentInParent<animalStats>().stamina && weakestStat < stats.stamina)
+                {
+                    selectedDeer = weakest.GetComponentInParent<DeerBehavior>();
+                }
+            }
+            else
+            {
                 return;
             }
+
+            if (selectedDeer != null)
+            {
+                stopWandering();
+                bState = BehaviorState.Hungry;
+                mState = MovementState.Running;
+
+                if ((myTransform.position - selectedDeer.transform.position).sqrMagnitude <= attackDistance)
+                {
+                    selectedDeer.GetComponentInParent<animalStats>().isDead = true;
+                }
+                else if ((myTransform.position - selectedDeer.transform.position).sqrMagnitude <= chaseStartDistance)
+                {
+                    targetTransform = selectedDeer.transform.position;
+                }
+                else
+                {
+                    if (noDetect)
+                    {
+                        if(selectedDeer.mState == MovementState.Running)
+                        {
+                            targetTransform = selectedDeer.targetTransform;
+                        }
+                        else
+                        {
+                            targetTransform = selectedDeer.transform.position;
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            Debug.Log("No deer in range");
+
+            if (selectedDeer != null)
+            {
+                selectedDeer = null;
+            }
+        }
+    }
+
+    private void CalculateAvoidance()
+    {
+        // No obstacle directly ahead means no avoidance is necessary
+        if (!forwardHit && !leftHit && !rightHit)
+        {
+            noDetect = true;
+            randDir = true;
+            return;
+        }
+
+        // Determine available space on each side
+        float leftClearance = leftHit ? leftHitInfo.distance : rayDistance;
+        float rightClearance = rightHit ? rightHitInfo.distance : rayDistance;
+
+        noDetect = false;
+
+        // Choose the direction with more available space
+        if (leftClearance > rightClearance)
+        {
+            AlterDirection(-1);
+            return;
+        }
+        else if (rightClearance > leftClearance)
+        {
+            AlterDirection(1);
+            return;
+        }
+
+        if (!leftHit && !rightHit)
+        {
+            if (randDir)
+            {
+                randomDirection = Random.value < 0.5f ? -1 : 1;
+                randDir = false;
+            }
+
+            AlterDirection(randomDirection);
 
             return;
         }
 
+        return;
     }
 
     private void AlterDirection(int e)
@@ -407,8 +547,10 @@ public class WolfBehavior : MonoBehaviour
         float originalDistance = directionToTarget.magnitude;
 
         Vector3 rotatedDirection = Quaternion.Euler(0f, turnSharpness * e, 0f) * directionToTarget;
-
-        rotatedDirection = rotatedDirection.normalized * (originalDistance + 0);
+        if (nState == NavigationState.Default)
+        {
+            rotatedDirection = rotatedDirection.normalized * (originalDistance + 0);
+        }
 
         targetTransform = myTransform.position + rotatedDirection;
     }

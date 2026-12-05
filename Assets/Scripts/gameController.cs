@@ -165,7 +165,8 @@ public enum BehaviorState
     Wandering,
     Hungry,
     Afraid,
-    Mating
+    Mating,
+    Eating
 }
 
 public enum NavigationState

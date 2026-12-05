@@ -189,7 +189,7 @@ MonoBehaviour:
     m_Bits: 128
   obstacleLayer:
     serializedVersion: 2
-    m_Bits: 320
+    m_Bits: 832
   mState: 0
   bState: 0
   nState: 0
@@ -214,15 +214,15 @@ MonoBehaviour:
   gender: 0
   scale: 0
   stamina: 0
-  maxStamina: 100
+  maxStamina: 12
   hunger: 0
   maxHunger: 100
   hungerSpeed: 0
-  hungerFloor: 0
+  hungerFloor: 0.7
   thirst: 0
   maxThirst: 100
   thirstSpeed: 0
-  thirstFloor: 0
+  thirstFloor: 0.7
   moveSpeedModifier: 0
   turnSpeed: 0
   turnSharpness: 0
@@ -231,7 +231,6 @@ MonoBehaviour:
   dangerRadius: 0
   parents: []
   children: []
-  attractiveness: 10
   lookingForMate: 0
   currentMate: {fileID: 0}
   adultPrefab: {fileID: 3796050845320212462}
@@ -240,6 +239,8 @@ MonoBehaviour:
   isMature: 0
   isSick: 0
   isDead: 0
+  exhaustionTimer: 0
+  isExhausted: 0
 --- !u!114 &-5811614973722708006
 MonoBehaviour:
   m_ObjectHideFlags: 0
