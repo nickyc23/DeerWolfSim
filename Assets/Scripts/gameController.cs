@@ -44,11 +44,6 @@ public class gameController : MonoBehaviour
 
     private void CheckForCreatureHover()
     {
-        if (placement != null && placement.IsPlacing)
-        {
-            UpdateHover(null);
-            return;
-        }
         // Does not interact with creatures when hovering over UI
         if (EventSystem.current != null &&
             EventSystem.current.IsPointerOverGameObject())

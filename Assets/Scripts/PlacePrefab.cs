@@ -1,4 +1,3 @@
-using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -45,28 +44,6 @@ public class PlacePrefab : MonoBehaviour
         selectedButton.Select();
 
         selectedID = selectedButton.GetComponent<panelButton>().ID;
-    }
-
-    public bool IsPlacing => isPlacing;
-
-    public GameObject TryPlace(GameObject prefab, int creatureID, int prefabID, RaycastHit hit)
-    {
-        var habitat = hit.collider.GetComponent<DeerWolfSim.PlaneHabitatGenerator>();
-        float scale = creatureID == 3 ? .6f : creatureID == 7 ? .3f : creatureID >= 4 ? .5f : 1f;
-        float radius = Mathf.Max(.35f, scale * 1.1f);
-        if (habitat != null && !habitat.CanSpawnAt(hit.point, radius)) return null;
-        var animal = Instantiate(prefab, hit.point, Quaternion.Euler(0, Random.Range(0f, 360f), 0));
-        var newStats = animal.GetComponent<animalStats>();
-        newStats.Initialize(gameController);
-        newStats.setStats(creatureID, prefabID);
-        animal.transform.localScale = Vector3.one * newStats.scale;
-        if (habitat != null)
-        {
-            var bounds = animal.AddComponent<DeerWolfSim.HabitatAnimalBounds>();
-            bounds.surface = habitat;
-            bounds.radius = radius;
-        }
-        return animal;
     }
 
     public void ClearSelection()
@@ -118,12 +95,38 @@ public class PlacePrefab : MonoBehaviour
 
             Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
 
-            if (Physics.Raycast(ray, out RaycastHit hit, 1000f, groundLayer))
+            int placementMask = groundLayer | LayerMask.GetMask("Deer", "Wolf", "Trees");
+
+            if (Physics.Raycast(ray, out RaycastHit hit, 1000f, placementMask))
             {
+                // Only allow placement if the ray hits the ground.
+                if (((1 << hit.collider.gameObject.layer) & groundLayer.value) == 0)
+                    return;
+
+                Debug.Log("PlacePrefab Raycast Successful");
+
+                float randomYRotation = Random.Range(0f, 360f);
+
+                Quaternion randomRotation = Quaternion.Euler(
+                    0f, randomYRotation, 0f
+                );
+
                 int randomPrefab = Random.Range(0, prefabToPlace.Length);
-                TryPlace(prefabToPlace[randomPrefab], selectedID, randomPrefab, hit);
+
+                GameObject animal = Instantiate(
+                    prefabToPlace[randomPrefab],
+                    hit.point,
+                    randomRotation
+                );
+
+                animal.GetComponent<animalStats>().Initialize(gameController);
+                animal.GetComponent<animalStats>().setStats(selectedID, randomPrefab);
 
                 placementTimer = placementInterval;
+            }
+            else
+            {
+                Debug.Log("PlacePrefab Raycast Failed");
             }
         }
         else

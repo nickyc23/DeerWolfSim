@@ -18,12 +18,12 @@ public class animalStats : MonoBehaviour
     public float hunger;
     public float maxHunger = 100;
     public float hungerSpeed;
-    public float hungerFloor;
+    public float hungerFloor; // percentage
 
     public float thirst;
     public float maxThirst = 100;
     public float thirstSpeed;
-    public float thirstFloor;
+    public float thirstFloor; // percentage
 
     public float moveSpeedModifier;
     public float turnSpeed;
@@ -57,12 +57,12 @@ public class animalStats : MonoBehaviour
     private void Update()
     {
         if (isDead) return;
-        if (hunger <= hungerFloor)
+        if (hunger <= maxHunger * hungerFloor)
         {
             isHungry = true;
         }
 
-        if (thirst <= thirstFloor)
+        if (thirst <= maxThirst * thirstFloor)
         {
             isThirsty = true;
         }
@@ -222,7 +222,7 @@ public class animalStats : MonoBehaviour
                 newStats.Initialize(gameController);
                 newStats.setStats(8, 0, self);
                 adult.transform.localScale = Vector3.one * newStats.scale;
-                DeerWolfSim.HabitatAnimalBounds.Inherit(adult, gameObject);
+                //DeerWolfSim.HabitatAnimalBounds.Inherit(adult, gameObject);
 
                 if (parents.Count != 0 )
                 {
@@ -249,6 +249,6 @@ public class animalStats : MonoBehaviour
             scale = .5f;
             transform.localScale = new Vector3(scale, scale, scale);
         }
-        GetComponent<DeerWolfSim.HabitatAnimalBounds>()?.RefreshRadius();
+        //GetComponent<DeerWolfSim.HabitatAnimalBounds>()?.RefreshRadius();
     }
 }

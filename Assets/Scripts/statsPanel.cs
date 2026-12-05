@@ -12,7 +12,7 @@ public class statsPanel : MonoBehaviour
 
     private float slideSpeed = 5f;
     private Vector2 hiddenPosition;
-    private Vector2 outPosition = new Vector2(0, -400);
+    private Vector2 outPosition = new Vector2(0, -433);
 
     public bool screenOut = false;
     public bool firstOut = false;

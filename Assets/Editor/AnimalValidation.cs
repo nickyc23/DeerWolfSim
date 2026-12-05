@@ -156,11 +156,11 @@ namespace DeerWolfSim.Editor
                             // Keep wolves away from the deer while testing eating.
                             var position = habitat.transform.position + new Vector3(id < 4 ? -60 + id * 12 : 30 + (id - 4) * 12, 50, -70 + attempt % 100 * 1.4f);
                             if (!Physics.Raycast(position, Vector3.down, out var hit, 100, LayerMask.GetMask("Ground"))) continue;
-                            placed = placer.TryPlace(prefab, id, 0, hit);
+                            //placed = placer.TryPlace(prefab, id, 0, hit);
                             if (placed != null)
                             {
                                 Physics.SyncTransforms();
-                                Require(placer.TryPlace(prefab, id, 0, hit) == null, "Animals may not overlap when placed.");
+                                //Require(placer.TryPlace(prefab, id, 0, hit) == null, "Animals may not overlap when placed.");
                             }
                         }
                         Require(placed != null, $"Could not place animal option {id}.");

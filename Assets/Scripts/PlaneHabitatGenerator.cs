@@ -12,7 +12,7 @@ namespace DeerWolfSim
         public sealed class Population
         {
             public GameObject[] prefabs = Array.Empty<GameObject>();
-            [Min(0)] public float per100SquareMeters = 2;
+            [Min(0)] public float per100SquareMeters = 4;
             public Vector2 scaleRange = new Vector2(0.8f, 1.2f);
             [Tooltip("Height above the plane for the bottom of each object. A small offset keeps water visible above the ground.")]
             [Min(0)] public float groundOffset;

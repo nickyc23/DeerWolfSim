@@ -10,7 +10,7 @@ public class tabPage : MonoBehaviour
 
     public float slideSpeed = 8f;
     private Vector2 hiddenPosition;
-    private Vector2 outPosition = new Vector2(0, -400);
+    private Vector2 outPosition = new Vector2(0, -433);
     public bool screenOut = false;
 
     [SerializeField] private PlacePrefab placementManager;
