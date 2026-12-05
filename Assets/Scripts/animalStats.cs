@@ -222,7 +222,7 @@ public class animalStats : MonoBehaviour
                 newStats.Initialize(gameController);
                 newStats.setStats(8, 0, self);
                 adult.transform.localScale = Vector3.one * newStats.scale;
-                //DeerWolfSim.HabitatAnimalBounds.Inherit(adult, gameObject);
+                DeerWolfSim.HabitatAnimalBounds.Inherit(adult, gameObject);
 
                 if (parents.Count != 0 )
                 {
@@ -249,6 +249,6 @@ public class animalStats : MonoBehaviour
             scale = .5f;
             transform.localScale = new Vector3(scale, scale, scale);
         }
-        //GetComponent<DeerWolfSim.HabitatAnimalBounds>()?.RefreshRadius();
+        GetComponent<DeerWolfSim.HabitatAnimalBounds>()?.RefreshRadius();
     }
 }

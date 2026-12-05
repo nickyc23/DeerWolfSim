@@ -191,6 +191,9 @@ Open the project with Unity **6000.6.0f1**, then open **Assets/Scenes/SampleScen
 - **Tab** opens or closes the animal panel. Select a deer or wolf option and click the ground to place it; hold the mouse button to place several. Placement avoids occupied habitat space.
 - Close the panel with **Tab**, then click an animal to inspect its stats.
 - **WASD / arrow keys** pan the camera; the **mouse wheel** zooms.
+- User-supplied forest and night ambience blend with the day/night cycle; successful animal placements play the supplied pop. Adjust volumes on **Main Camera → Simulation Audio** in SampleScene or Main Scene (ambience defaults to 15%). Audio assets and source notes are in **Assets/Audio**.
+- **Main Camera → Day Night Cycle** exposes shared calendar and lighting settings. A full day defaults to 6 minutes at 1x speed, starts on Day 1 at 08:00, and follows simulation pause/speed. See [Day/night setup](DAY_NIGHT_SETUP.md) for settings, calendar events, and future grass-regrowth integration.
+- Plane habitats create four invisible boundary walls at runtime, using the same Trees layer as obstacle avoidance. UI placement also supports Unity Terrain and creates its boundary walls on first placement. Animals retain those bounds through birth and growth; destinations outside the habitat are redirected inward and terrain height is sampled as they move. `HabitatAnimalBounds` provides a final containment correction alongside the walls.
 - To preview a deer animation, select the spawned deer in the Hierarchy. Its **Deer Behavior** Inspector has **Start Eating**, **Stop Eating**, and **Die** buttons available during Play mode.
 
 Separate eating and death clips for both deer rigs are stored in **Assets/Animations**. Eating loops with a lowered, bobbing head. Death plays once and holds the fallen pose. The controllers retain idle, walking, and running. Eating is driven by the hungry behavior after arrival; death is driven by `animalStats.isDead`. Automatic food consumption and starvation are not implemented by these animation controls.
@@ -198,6 +201,8 @@ Separate eating and death clips for both deer rigs are stored in **Assets/Animat
 **TestScene** remains available for the obstacle-course demo. Editor validation entry points are `DeerWolfSim.Editor.AnimalSceneSetup.Validate` and `DeerWolfSim.Editor.AnimalValidation.RenderAndRun` (the latter runs in a separate Unity batch process and exits after its Play mode checks).
 
 Deer and wolves also support mating and offspring with parent/child links. Growth keeps those links, selection, and habitat boundaries; the stats panel in both scenes includes the children display. The merge regression entry points `DeerWolfSim.Editor.MergeValidation.RunSample` and `DeerWolfSim.Editor.MergeValidation.RunTest` run Play mode checks in a separate Unity batch process and exit with a nonzero code on failure. Use a project copy if the project is already open in Unity. The harness reports Unity's editor search-index exception separately; game exceptions still fail validation.
+
+**Main Scene** contains the newer forest layout and Canvas prefab. `DeerWolfSim.Editor.MergeValidation.RunMain` checks its reproduction/growth integration. `DeerWolfSim.Editor.BoundaryValidation.Run` checks placement, obstacle occlusion, scale, overlap and containment on Main Scene and an elevated sloped Terrain, including edge/corner movement at 4× speed. `DeerWolfSim.Editor.AudioValidation.Run` and `RunMain` check audio in SampleScene and Main Scene. The build scene list still starts with SampleScene.
 
 ---
 

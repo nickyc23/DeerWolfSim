@@ -579,7 +579,7 @@ public class DeerBehavior : MonoBehaviour
         babyStats.setStats(3);
 
         baby.transform.localScale = new Vector3(babyStats.scale, babyStats.scale, babyStats.scale);
-        //DeerWolfSim.HabitatAnimalBounds.Inherit(baby, gameObject);
+        DeerWolfSim.HabitatAnimalBounds.Inherit(baby, gameObject);
 
         stats.children.Add(babyStats);
         partner.children.Add(babyStats);

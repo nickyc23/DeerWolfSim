@@ -46,6 +46,44 @@ public class PlacePrefab : MonoBehaviour
         selectedID = selectedButton.GetComponent<panelButton>().ID;
     }
 
+    public bool IsPlacing => isPlacing;
+
+    public GameObject TryPlace(GameObject prefab, int creatureID, int prefabID, Ray ray)
+    {
+        int mask = groundLayer | LayerMask.GetMask("Deer", "Wolf", "Trees");
+        return Physics.Raycast(ray, out var hit, 1000f, mask, QueryTriggerInteraction.Ignore)
+            ? TryPlace(prefab, creatureID, prefabID, hit) : null;
+    }
+
+    public GameObject TryPlace(GameObject prefab, int creatureID, int prefabID, RaycastHit hit)
+    {
+        if (hit.collider == null || prefab == null || creatureID < 0 || creatureID > 7
+            || ((1 << hit.collider.gameObject.layer) & groundLayer.value) == 0) return null;
+        if (gameController == null) gameController = FindAnyObjectByType<gameController>();
+        if (gameController == null || prefab.GetComponent<animalStats>() == null) return null;
+        var habitat = hit.collider.GetComponent<DeerWolfSim.PlaneHabitatGenerator>();
+        var boundary = DeerWolfSim.HabitatBoundary.ForGround(hit.collider);
+        float scale = creatureID == 3 ? .6f : creatureID == 7 ? .3f : creatureID >= 4 ? .5f : 1f;
+        float radius = Mathf.Max(.35f, scale * 1.1f);
+        if (habitat != null && !habitat.CanPlaceAnimalAt(hit.point, radius)) return null;
+        if (boundary != null && !boundary.CanPlace(hit.point, radius)) return null;
+        var animal = Instantiate(prefab, hit.point, Quaternion.Euler(0, Random.Range(0f, 360f), 0));
+        var newStats = animal.GetComponent<animalStats>();
+        newStats.Initialize(gameController);
+        newStats.setStats(creatureID, prefabID);
+        animal.transform.localScale = Vector3.one * newStats.scale;
+        if (habitat != null || boundary != null)
+        {
+            var bounds = animal.GetComponent<DeerWolfSim.HabitatAnimalBounds>() ?? animal.AddComponent<DeerWolfSim.HabitatAnimalBounds>();
+            bounds.surface = habitat;
+            bounds.boundary = boundary;
+            bounds.radius = radius;
+        }
+        Physics.SyncTransforms();
+        DeerWolfSim.SimulationAudio.PlayPlacement();
+        return animal;
+    }
+
     public void ClearSelection()
     {
         // Clear EventSystem selection if it belongs to our button.
@@ -95,39 +133,9 @@ public class PlacePrefab : MonoBehaviour
 
             Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
 
-            int placementMask = groundLayer | LayerMask.GetMask("Deer", "Wolf", "Trees");
-
-            if (Physics.Raycast(ray, out RaycastHit hit, 1000f, placementMask))
-            {
-                // Only allow placement if the ray hits the ground.
-                if (((1 << hit.collider.gameObject.layer) & groundLayer.value) == 0)
-                    return;
-
-                Debug.Log("PlacePrefab Raycast Successful");
-
-                float randomYRotation = Random.Range(0f, 360f);
-
-                Quaternion randomRotation = Quaternion.Euler(
-                    0f, randomYRotation, 0f
-                );
-
-                int randomPrefab = Random.Range(0, prefabToPlace.Length);
-
-                GameObject animal = Instantiate(
-                    prefabToPlace[randomPrefab],
-                    hit.point,
-                    randomRotation
-                );
-
-                animal.GetComponent<animalStats>().Initialize(gameController);
-                animal.GetComponent<animalStats>().setStats(selectedID, randomPrefab);
-
+            int randomPrefab = Random.Range(0, prefabToPlace.Length);
+            if (TryPlace(prefabToPlace[randomPrefab], selectedID, randomPrefab, ray) != null)
                 placementTimer = placementInterval;
-            }
-            else
-            {
-                Debug.Log("PlacePrefab Raycast Failed");
-            }
         }
         else
         {

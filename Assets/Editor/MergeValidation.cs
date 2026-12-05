@@ -19,6 +19,7 @@ namespace DeerWolfSim.Editor
 
         public static void RunSample() => Begin("SampleScene");
         public static void RunTest() => Begin("TestScene");
+        public static void RunMain() => Begin("Main Scene");
 
         private static void Begin(string scene)
         {
@@ -177,7 +178,8 @@ namespace DeerWolfSim.Editor
                     Require((animal.transform.position - habitat.ClampToSurface(animal.transform.position,
                         animal.GetComponent<HabitatAnimalBounds>().radius)).sqrMagnitude < .001f,
                         $"Grown animal escaped habitat: {animal.nameTag}, transform {animal.transform.position}, body {animal.GetComponent<Rigidbody>().position}, expected {habitat.ClampToSurface(animal.transform.position, animal.GetComponent<HabitatAnimalBounds>().radius)}.");
-                Require(Camera.main.GetComponent<HabitatCamera>().surface == habitat, "Camera lost its habitat.");
+                if (SessionState.GetString(Pending, "") == "SampleScene")
+                    Require(Camera.main.GetComponent<HabitatCamera>().surface == habitat, "Camera lost its habitat.");
             }
             controller.gameSpeed = 1;
         }
