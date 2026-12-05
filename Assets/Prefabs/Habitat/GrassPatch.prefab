@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2649211152977750794}
   - component: {fileID: 3807181101459660412}
   - component: {fileID: 7453846150384690123}
+  - component: {fileID: 2760476604184490500}
   m_Layer: 0
   m_Name: GrassPatch
   m_TagString: Untagged
@@ -90,3 +91,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &2760476604184490500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1772172030292151135}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8515429fb54546bc94a8a68afac2ce1e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.HabitatResource
+  kind: 0
+  capacity: 100
+  resourceRenderers:
+  - {fileID: 7453846150384690123}
+  waterSurface: {fileID: 0}

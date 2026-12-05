@@ -56,7 +56,64 @@ if (depleted && cycle.TotalDays >= regrowAt)
 This works across midnight, changes to day length, and accelerated time. For once-per-day
 work, subscribe to `cycle.DayChanged` and unsubscribe when the listener is disabled.
 The event argument is the crossed day; the clock already holds the final time of the
-current step. Grass/animal behavior has not been changed or connected to these hooks.
+current step. Grass and ponds now use the clock as described below; animal behavior
+is not connected to resource consumption yet.
+
+## Grass and pond resources
+
+`GrassPatch.prefab` and `WaterPool.prefab` each have a **Habitat Resource** component.
+Generated instances bind to the existing `DayNightCycle` in their own scene. Capacity
+defaults to 100 units per object. Stock/history are runtime state and reset on a new Play session.
+
+- Grass remains visible until empty, then disappears and regrows in the same location.
+- Pond water shrinks with remaining stock, exposing a dry bed; the bank remains visible.
+- Fully depleted stock returns at full capacity after 1 game day. Repeated depletion
+  immediately after regrowth takes 2 days, then 3 days, and so on.
+- Each full available day without consumption reduces the next delay by one, down to
+  a minimum of 1 day. Time spent empty does not reduce it. Partial consumption interrupts
+  that unused-day interval but does not increase the delay until stock reaches zero.
+- Partly used stock stays partly used until depleted; it does not refill every midnight.
+- Delays measure full elapsed game days, respect pause/speed/day-length changes, and
+  handle the clock's advance buttons. Depleting at 23:00 does not regrow at midnight.
+- The existing habitat reservation is retained, so regrowth does not move or duplicate
+  the object. Grass remains walkable and does not gain a collider.
+
+To test in Main Scene or SampleScene, press Play and focus the **Game** view. An
+Editor-only **Resource Tester** panel appears automatically:
+
+- Point at a grass patch or pond and press **G** to select it. A yellow marker identifies
+  the resource and stays on its location while empty. Its Inspector is selected too.
+- Press **C** to consume 25%, **X** to deplete, and **J** to advance the calendar one day.
+- Press **F8** to hide/show the tester. Shortcuts are ignored while typing in an animal name field.
+
+No mouse click is needed, so testing does not place or select animals. Tiny patches have
+a small cursor tolerance; this is a debug picker and can select through scenery. Grass
+still has no collider. The tester is excluded from player builds and requires restarting
+Play after its script is first imported. Advancing the calendar does not fast-forward animal AI.
+
+Alternatively, expand **Generated Plane Habitat**, select a resource, and use its
+Inspector's **Consume 25%** / **Deplete resource** buttons. **Day Night Cycle** also has
+an **Advance 1 game day** button. No animal consumes anything automatically.
+
+Future integration can obtain the root component with
+`hit.collider.GetComponentInParent<HabitatResource>()` for a pond and call
+`resource.Consume(amount)`. It returns the actual consumed amount (zero while empty or
+without a clock). Grass has no collider, so callers must find its component separately.
+`Amount`, `Capacity`, `IsDepleted`, `NextRecoveryDays`, `DaysUntilRegrowth`, and
+`AmountChanged` expose resource state. `NextRecoveryDays` is for the next depletion;
+`DaysUntilRegrowth` describes the current wait. No deer/wolf code has been modified.
+
+The pond's **Pond Water Obstacle** child has a solid convex mesh collider covering the
+water footprint, extending from the base to approximately 3 units above the water
+(scaled with the prefab). It uses the existing **Trees** obstacle layer so current
+animal avoidance sees it without changing animal masks. The collider stays present
+when empty to keep the basin blocked during refill. The water surface can shrink
+without shrinking the obstacle.
+
+The source pond mesh/materials are preserved. An explicit editor command,
+**Tools > Deer Wolf Sim > Configure Grass and Pond Resources**, can rebuild the split
+water/bank meshes and raised collider and update only these two prefabs. No scene,
+generator, animal, or camera files are modified by this command.
 
 ## Audio
 
@@ -80,3 +137,9 @@ SampleScene or `DeerWolfSim.Editor.AudioValidation.RunMain` for Main Scene. The 
 cover calendar rollover/skipped days, timestamp-based regrowth, pause/speed, supplied
 audio bindings, placement sounds, day/night mixing, lighting, and component lifecycle.
 These entry points exit the editor when finished; do not run them in an interactive session.
+
+For resources, run `DeerWolfSim.Editor.HabitatResourceValidation.Run` in a separate
+Unity batch process. It checks recovery history and clock changes, generated prefab
+bindings, depletion/refill visuals, rotated/scaled pond coverage, obstacle raycasts,
+and a moving rigidbody pressing against the pond. `PrepareAndRun` first rebuilds the
+resource prefabs. Pond previews are written to `Logs/ResourceValidation/`.
