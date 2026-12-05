@@ -1,0 +1,32 @@
+Current gameplay audio (user supplied, copied unchanged):
+DayAmbience.mp3 <- D:/TCGCard/forest-ambience (1).mp3
+NightAmbience.mp3 <- D:/TCGCard/night-ambience.mp3
+PlacementPop.mp3 <- D:/TCGCard/pop-pop.mp3
+Creator/source/license information was not provided for these MP3s.
+The credits below apply only to the retained older WAV assets.
+
+ForestAmbience.wav (previous ambience; retained, no longer assigned in gameplay scenes)
+Title: Ambient Bird Sounds
+Creator: isaiah658
+Source: https://opengameart.org/content/ambient-bird-sounds
+Original file: https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg
+License: CC0 1.0 Universal (public domain dedication)
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded 2026-12-04. The creator's cleaned recording supplies real bird calls.
+The 30.69-second source was filtered (fourth-order high-pass at 1200 Hz,
+low-pass at 8500 Hz) and separated into 21 bird phrases, with edge fades.
+Those phrases are arranged into a 450-second (7:30) loop with varied
+levels and stereo positions. A quiet continuous bed of six offset,
+crossfaded copies of the same filtered bird recording fills the spaces
+between foreground calls. A six-second end/start blend smooths the loop.
+Overall RMS is held at 0.017, preserving the previous quiet playback level.
+All birds retain their original pitch. This is an
+arrangement of repeated bird phrases, not a continuous 7:30 field recording.
+No park recording, added wind/rumble, music or synthesized instruments.
+Default in-game ambience volume remains 0.15.
+Stereo 48 kHz, 16-bit PCM source. Unity streams compressed audio during play.
+
+AnimalPlacementPop.wav
+Original synthesized sound created for DeerWolfSim, 2026-12-04.
+Mono PCM, 44.1 kHz, 16-bit, 0.14 seconds.
+A descending sine tone with a brief attack and decaying tail; no external samples.
