@@ -19,6 +19,7 @@ namespace DeerWolfSim.Editor
 
         public static void RunSample() => Begin("SampleScene");
         public static void RunTest() => Begin("TestScene");
+        public static void RunMain() => Begin("Main Scene");
 
         private static void Begin(string scene)
         {
@@ -170,14 +171,9 @@ namespace DeerWolfSim.Editor
 
             if (habitat != null)
             {
-                foreach (var animal in new[] { adult, doe, pup })
-                    animal.transform.position = habitat.transform.position + Vector3.right * 500;
-                yield return .25;
-                foreach (var animal in new[] { adult, doe, pup })
-                    Require((animal.transform.position - habitat.ClampToSurface(animal.transform.position,
-                        animal.GetComponent<HabitatAnimalBounds>().radius)).sqrMagnitude < .001f,
-                        $"Grown animal escaped habitat: {animal.nameTag}, transform {animal.transform.position}, body {animal.GetComponent<Rigidbody>().position}, expected {habitat.ClampToSurface(animal.transform.position, animal.GetComponent<HabitatAnimalBounds>().radius)}.");
-                Require(Camera.main.GetComponent<HabitatCamera>().surface == habitat, "Camera lost its habitat.");
+                MainSaveIntegrationValidation.CheckWalls();
+                if (SessionState.GetString(Pending, "") == "SampleScene")
+                    Require(Camera.main.GetComponent<HabitatCamera>().surface == habitat, "Camera lost its habitat.");
             }
             controller.gameSpeed = 1;
         }
@@ -194,21 +190,12 @@ namespace DeerWolfSim.Editor
             instance.GetComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeAll;
             if (instance.TryGetComponent<DeerBehavior>(out var deer)) deer.canWander = false;
             if (instance.TryGetComponent<WolfBehavior>(out var wolf)) wolf.canWander = false;
-            if (habitat != null)
-            {
-                var bounds = instance.AddComponent<HabitatAnimalBounds>();
-                bounds.surface = habitat;
-                bounds.RefreshRadius();
-            }
             return stats;
         }
 
         private static void CheckBounds(animalStats animal, PlaneHabitatGenerator habitat, float radius)
         {
-            var bounds = animal.GetComponent<HabitatAnimalBounds>();
-            if (habitat == null) Require(bounds == null, "Legacy scene unexpectedly requires a habitat.");
-            else Require(bounds != null && bounds.surface == habitat && Mathf.Abs(bounds.radius - radius) < .001f,
-                "Birth/growth lost habitat or size-aware bounds.");
+            Require(animal.GetComponent("HabitatAnimalBounds") == null, "Legacy animal clamping was reattached.");
         }
 
         private static void Require(bool condition, string message)

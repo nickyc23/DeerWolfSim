@@ -955,6 +955,8 @@ GameObject:
   - component: {fileID: 330585544}
   - component: {fileID: 330585547}
   - component: {fileID: 330585548}
+  - component: {fileID: 330585549}
+  - component: {fileID: 330585550}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -962,6 +964,40 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &330585550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aabd86d21e424321acca96b34b0ab0f8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.DayNightCycle
+  settings: {fileID: 11400000, guid: 49cd537756c244a985390512577d8e9e, type: 2}
+  sun: {fileID: 0}
+--- !u!114 &330585549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36e9bd72a94c43e8ba031a2b9b738a3c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.SimulationAudio
+  forestAmbience: {fileID: 8300000, guid: 60db7051e2194cf3902989904fc5a2df, type: 3}
+  nightAmbience: {fileID: 8300000, guid: 29a3170a48404f88999275f906087e46, type: 3}
+  dayNightCycle: {fileID: 330585550}
+  ambienceVolume: 0.15
+  fadeInSeconds: 2
+  placementPop: {fileID: 8300000, guid: 8a7e4180ad8d461889cfa126e25fd9df, type: 3}
+  placementVolume: 0.6
+  minimumPopInterval: 0.075
 --- !u!81 &330585544
 AudioListener:
   m_ObjectHideFlags: 0
@@ -4682,6 +4718,7 @@ GameObject:
   - component: {fileID: 1405473162}
   - component: {fileID: 1405473161}
   - component: {fileID: 1405473160}
+  - component: {fileID: 2099000001}
   m_Layer: 3
   m_Name: Plane Habitat
   m_TagString: Untagged
@@ -6630,3 +6667,16 @@ SceneRoots:
   - {fileID: 171908028}
   - {fileID: 1076831144}
   - {fileID: 1830761355}
+--- !u!114 &2099000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1405473158}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5588ca2a218d28f4ca9acc34a902f4bc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GenerateBoundary
+  wallPrefab: {fileID: 7354202542875230982, guid: d2b3eb995503a9a49a0182d17a67d341, type: 3}

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16612e1938604bf79306b7b698457e83, type: 3}
+  m_Name: DayNightSettings
+  m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.DayNightSettings
+  secondsPerDay: 360
+  startingDay: 1
+  startingHour: 8
+  sunriseHour: 6
+  sunsetHour: 18
+  transitionHours: 1
+  showClock: 1
+  dayLightIntensity: 1.2
+  nightLightIntensity: 0.3
+  dayLightColor: {r: 1, g: 0.95, b: 0.85, a: 1}
+  twilightColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  nightLightColor: {r: 0.4, g: 0.55, b: 0.85, a: 1}
+  dayAmbientColor: {r: 0.45, g: 0.5, b: 0.6, a: 1}
+  nightAmbientColor: {r: 0.16, g: 0.2, b: 0.3, a: 1}
+  daySkyExposure: 1.3
+  nightSkyExposure: 0.08
+  sunAzimuth: 170

@@ -36,6 +36,7 @@ namespace DeerWolfSim
             public GameObject owner;
             public Vector3 center;
             public float radius;
+            public bool blocksAnimals;
         }
         private readonly List<Reservation> occupied = new List<Reservation>();
         private GameObject generatedRoot;
@@ -49,6 +50,7 @@ namespace DeerWolfSim
         {
             started = true;
             Generate();
+
         }
         private void OnEnable()
         {
@@ -69,7 +71,7 @@ namespace DeerWolfSim
             LastGeneratedSeed = nextSeed;
             var random = new System.Random(LastGeneratedSeed);
             Physics.SyncTransforms();
-            SpawnPopulation(ponds, random, false);
+            SpawnPopulation(ponds, random, false, true);
             SpawnPopulation(trees, random, true);
             SpawnPopulation(plants, random, false);
             Physics.SyncTransforms();
@@ -97,6 +99,13 @@ namespace DeerWolfSim
             return ReadSurface() && IsFree(position, Mathf.Max(0.01f, radius), null);
         }
 
+        // Animals may stand on grass and beneath foliage. Keep pond reservations,
+        // but use the actual ground-level colliders for trees and other animals.
+        public bool CanPlaceAnimalAt(Vector3 position, float radius)
+        {
+            return ReadSurface() && IsFree(position, Mathf.Max(0.01f, radius), null, true);
+        }
+
         public Vector3 ClampToSurface(Vector3 position, float radius)
         {
             if (!ReadSurface()) return position;
@@ -122,7 +131,7 @@ namespace DeerWolfSim
 
         public void Release(GameObject owner) => occupied.RemoveAll(item => item.owner == null || item.owner == owner);
 
-        private bool IsFree(Vector3 position, float radius, GameObject ignore)
+        private bool IsFree(Vector3 position, float radius, GameObject ignore, bool forAnimal = false)
         {
             Vector3 local = transform.InverseTransformPoint(position);
             float margin = radius + Mathf.Max(0, clearance);
@@ -134,6 +143,7 @@ namespace DeerWolfSim
             foreach (var item in occupied)
             {
                 if (item.owner == ignore) continue;
+                if (forAnimal && !item.blocksAnimals) continue;
                 float distance = radius + item.radius + Mathf.Max(0, clearance);
                 Vector2 delta = new Vector2(position.x - item.center.x, position.z - item.center.z);
                 if (delta.sqrMagnitude < distance * distance) return false;
@@ -143,13 +153,13 @@ namespace DeerWolfSim
             {
                 if (collider.gameObject == gameObject) continue;
                 if (ignore != null && collider.transform.IsChildOf(ignore.transform)) continue;
-                if (generatedRoot != null && collider.transform.IsChildOf(generatedRoot.transform)) continue;
+                if (!forAnimal && generatedRoot != null && collider.transform.IsChildOf(generatedRoot.transform)) continue;
                 return false;
             }
             return true;
         }
 
-        private void SpawnPopulation(Population population, System.Random random, bool obstacle)
+        private void SpawnPopulation(Population population, System.Random random, bool obstacle, bool blocksAnimals = false)
         {
             if (population == null || population.prefabs == null) return;
             var choices = new List<GameObject>();
@@ -201,7 +211,7 @@ namespace DeerWolfSim
                         foreach (var filter in instance.GetComponentsInChildren<MeshFilter>())
                             if (filter.sharedMesh != null) filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
                 }
-                occupied.Add(new Reservation { owner = instance, center = position, radius = radius });
+                occupied.Add(new Reservation { owner = instance, center = position, radius = radius, blocksAnimals = blocksAnimals });
                 placed++;
             }
             if (placed < target) Debug.LogWarning($"Habitat placed {placed}/{target} objects in a population; available space limited placement.", this);

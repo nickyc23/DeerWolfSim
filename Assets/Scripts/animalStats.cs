@@ -1,7 +1,5 @@
 using UnityEngine;
 using System.Collections.Generic;
-using Unity.AppUI.Editor;
-using UnityEditor.Build;
 
 public class animalStats : MonoBehaviour
 {

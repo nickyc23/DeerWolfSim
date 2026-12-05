@@ -156,11 +156,11 @@ namespace DeerWolfSim.Editor
                             // Keep wolves away from the deer while testing eating.
                             var position = habitat.transform.position + new Vector3(id < 4 ? -60 + id * 12 : 30 + (id - 4) * 12, 50, -70 + attempt % 100 * 1.4f);
                             if (!Physics.Raycast(position, Vector3.down, out var hit, 100, LayerMask.GetMask("Ground"))) continue;
-                            //placed = placer.TryPlace(prefab, id, 0, hit);
+                            placed = placer.TryPlace(prefab, id, 0, hit);
                             if (placed != null)
                             {
                                 Physics.SyncTransforms();
-                                //Require(placer.TryPlace(prefab, id, 0, hit) == null, "Animals may not overlap when placed.");
+                                Require(placer.TryPlace(prefab, id, 0, hit) == null, "Animals may not overlap when placed.");
                             }
                         }
                         Require(placed != null, $"Could not place animal option {id}.");
@@ -209,13 +209,11 @@ namespace DeerWolfSim.Editor
                         Require(state.IsName("Dying") && state.normalizedTime >= 1, "Death must finish and remain in the final pose.");
                         Require(animal.GetComponent<Rigidbody>().isKinematic, "Dead deer must stop moving.");
                     }
-                    var wolf = animals[4];
-                    wolf.transform.position = habitat.transform.position + Vector3.right * 500;
                     next = EditorApplication.timeSinceStartup + .25;
                 }
                 else
                 {
-                    Require(Vector3.Distance(animals[4].transform.position, habitat.transform.position) < 145, "Animal escaped the habitat.");
+                    MainSaveIntegrationValidation.CheckWalls();
                     Debug.Log("Play validation passed: eight spawn options, placement spacing, elevated ground, panel activation, eating, resume walking, death from walking/eating, held death pose, habitat boundary.");
                     Finish(0);
                     return;
