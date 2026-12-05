@@ -97,6 +97,18 @@ namespace DeerWolfSim
             return ReadSurface() && IsFree(position, Mathf.Max(0.01f, radius), null);
         }
 
+        public Vector3 ClampToSurface(Vector3 position, float radius)
+        {
+            if (!ReadSurface()) return position;
+            Vector3 local = transform.InverseTransformPoint(position);
+            float marginX = Mathf.Min(radius * meshBounds.size.x / width, meshBounds.extents.x);
+            float marginZ = Mathf.Min(radius * meshBounds.size.z / depth, meshBounds.extents.z);
+            local.x = Mathf.Clamp(local.x, meshBounds.min.x + marginX, meshBounds.max.x - marginX);
+            local.z = Mathf.Clamp(local.z, meshBounds.min.z + marginZ, meshBounds.max.z - marginZ);
+            local.y = meshBounds.center.y;
+            return transform.TransformPoint(local);
+        }
+
         // Reserve space until the object is destroyed or Release is called.
         public bool TryReserve(GameObject owner, Vector3 position, float radius)
         {
@@ -177,7 +189,12 @@ namespace DeerWolfSim
                     floor + Mathf.Max(0, population.groundOffset) - bounds.min.y, position.z - bounds.center.z);
                 if (obstacle)
                 {
-                    foreach (Transform child in instance.GetComponentsInChildren<Transform>(true)) child.gameObject.tag = "Obstacle";
+                    int treeLayer = LayerMask.NameToLayer("Trees");
+                    foreach (Transform child in instance.GetComponentsInChildren<Transform>(true))
+                    {
+                        child.gameObject.tag = "Obstacle";
+                        if (treeLayer >= 0) child.gameObject.layer = treeLayer;
+                    }
                     bool solid = false;
                     foreach (var collider in instance.GetComponentsInChildren<Collider>()) solid |= collider.enabled && !collider.isTrigger;
                     if (!solid)

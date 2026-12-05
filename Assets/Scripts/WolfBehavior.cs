@@ -218,7 +218,7 @@ public class WolfBehavior : MonoBehaviour
 
         Vector2 randomOffset = Random.insideUnitCircle.normalized * wanderRadius;
 
-        targetTransform = new Vector3(myTransform.position.x + randomOffset.x, 0f, myTransform.position.z + randomOffset.y);
+        targetTransform = new Vector3(myTransform.position.x + randomOffset.x, myTransform.position.y, myTransform.position.z + randomOffset.y);
 
         mState = MovementState.Walking;
     }
@@ -450,6 +450,7 @@ public class WolfBehavior : MonoBehaviour
         babyStats.setStats(7);
 
         baby.transform.localScale = new Vector3(babyStats.scale, babyStats.scale, babyStats.scale);
+        DeerWolfSim.HabitatAnimalBounds.Inherit(baby, gameObject);
 
         stats.children.Add(babyStats);
         partner.children.Add(babyStats);

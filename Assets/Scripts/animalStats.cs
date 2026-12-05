@@ -56,6 +56,7 @@ public class animalStats : MonoBehaviour
 
     private void Update()
     {
+        if (isDead) return;
         if (hunger <= hungerFloor)
         {
             isHungry = true;
@@ -155,10 +156,11 @@ public class animalStats : MonoBehaviour
                     nameTag = nself.nameTag;
                     age = nself.age;
                     gender = 0;
-                    scale = nself.scale;
+                    scale = 1;
+                    isMature = true;
 
                     stamina = nself.stamina;
-                    maxStamina = nself.maxStamina; 
+                    maxStamina = nself.maxStamina;
 
                     hunger = nself.hunger;
                     maxHunger = nself.maxHunger;
@@ -179,13 +181,14 @@ public class animalStats : MonoBehaviour
                     dangerRadius = nself.dangerRadius;
 
                     parents = nself.parents;
+                    children = nself.children;
 
                     attractiveness = nself.attractiveness;
 
                     isHungry = nself.isHungry;
                     isThirsty = nself.isThirsty;
                     isSick = nself.isSick;
-                    break;
+                    return;
                 }
         }
 
@@ -198,6 +201,8 @@ public class animalStats : MonoBehaviour
 
     public void GrowUp()
     {
+        if (isDead) return;
+        isMature = true;
         if (species == "Deer")
         {
             if (gender == 1)
@@ -216,15 +221,24 @@ public class animalStats : MonoBehaviour
 
                 newStats.Initialize(gameController);
                 newStats.setStats(8, 0, self);
+                adult.transform.localScale = Vector3.one * newStats.scale;
+                DeerWolfSim.HabitatAnimalBounds.Inherit(adult, gameObject);
 
                 if (parents.Count != 0 )
                 {
                     foreach (animalStats parent in parents)
                     {
+                        if (parent == null) continue;
                         int index = parent.children.IndexOf(self);
 
-                        parent.children[index] = newStats;
+                        if (index >= 0) parent.children[index] = newStats;
                     }
+                }
+
+                if (gameController != null && gameController.selectedCreature == gameObject)
+                {
+                    gameController.selectedCreature = adult;
+                    gameController.selectedStats = newStats;
                 }
 
                 Destroy(gameObject);
@@ -235,5 +249,6 @@ public class animalStats : MonoBehaviour
             scale = .5f;
             transform.localScale = new Vector3(scale, scale, scale);
         }
+        GetComponent<DeerWolfSim.HabitatAnimalBounds>()?.RefreshRadius();
     }
 }

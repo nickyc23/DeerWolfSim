@@ -186,7 +186,18 @@ The prototype should make the causes of population change visible and explainabl
 
 ## Development Setup
 
-Engine, dependencies, and run instructions will be documented once the prototype's implementation is established.
+Open the project with Unity **6000.6.0f1**, then open **Assets/Scenes/SampleScene.unity** and press Play. The plane generates a fresh habitat on each run.
+
+- **Tab** opens or closes the animal panel. Select a deer or wolf option and click the ground to place it; hold the mouse button to place several. Placement avoids occupied habitat space.
+- Close the panel with **Tab**, then click an animal to inspect its stats.
+- **WASD / arrow keys** pan the camera; the **mouse wheel** zooms.
+- To preview a deer animation, select the spawned deer in the Hierarchy. Its **Deer Behavior** Inspector has **Start Eating**, **Stop Eating**, and **Die** buttons available during Play mode.
+
+Separate eating and death clips for both deer rigs are stored in **Assets/Animations**. Eating loops with a lowered, bobbing head. Death plays once and holds the fallen pose. The controllers retain idle, walking, and running. Eating is driven by the hungry behavior after arrival; death is driven by `animalStats.isDead`. Automatic food consumption and starvation are not implemented by these animation controls.
+
+**TestScene** remains available for the obstacle-course demo. Editor validation entry points are `DeerWolfSim.Editor.AnimalSceneSetup.Validate` and `DeerWolfSim.Editor.AnimalValidation.RenderAndRun` (the latter runs in a separate Unity batch process and exits after its Play mode checks).
+
+Deer and wolves also support mating and offspring with parent/child links. Growth keeps those links, selection, and habitat boundaries; the stats panel in both scenes includes the children display. The merge regression entry points `DeerWolfSim.Editor.MergeValidation.RunSample` and `DeerWolfSim.Editor.MergeValidation.RunTest` run Play mode checks in a separate Unity batch process and exit with a nonzero code on failure. Use a project copy if the project is already open in Unity. The harness reports Unity's editor search-index exception separately; game exceptions still fail validation.
 
 ---
 
