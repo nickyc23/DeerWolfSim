@@ -51,7 +51,7 @@ public class statsPanel : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        screenOut = (gameController.selectedCreature != null);
+        screenOut = gameController != null && gameController.selectedCreature != null && gameController.selectedStats != null;
 
         Vector2 targetPosition = screenOut ? outPosition : hiddenPosition;
 
@@ -107,6 +107,7 @@ public class statsPanel : MonoBehaviour
     }
     public void ChangeName()
     {
-        gameController.selectedStats.nameTag = nameField.text;
+        if (gameController != null && gameController.selectedStats != null && nameField != null)
+            gameController.selectedStats.nameTag = nameField.text;
     }
 }

@@ -67,16 +67,21 @@ public class animalStats : MonoBehaviour
     public void Initialize(gameController controller, DayNightCycle dayNightCycle = null)
     {
         gameController = controller;
+        if (cycle != null) cycle.DayChanged -= OnDayChanged;
         cycle = dayNightCycle;
-        self = gameObject.GetComponent<animalStats>();
+        if (cycle == null)
+            foreach (var candidate in FindObjectsByType<DayNightCycle>(FindObjectsSortMode.None))
+                if (candidate.gameObject.scene == gameObject.scene) { cycle = candidate; break; }
+        self = this;
 
-        cycle.DayChanged += OnDayChanged;
+        if (cycle != null) cycle.DayChanged += OnDayChanged;
 
         DeerWolfSim.SimulationAudio.PlayPlacement();
     }
 
     private void OnDayChanged(long day)
     {
+        if (isDead) return;
         age++;
 
         int sickCheck = Random.Range(1, 21);

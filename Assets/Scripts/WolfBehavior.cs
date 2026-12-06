@@ -393,7 +393,8 @@ public class WolfBehavior : MonoBehaviour
                 {
                     Collider suitor = wolves[i];
 
-                    animalStats sStats = suitor.GetComponentInParent<animalStats>();
+                    animalStats sStats = suitor != null ? suitor.GetComponentInParent<animalStats>() : null;
+                    if (sStats == null || sStats.isDead) continue;
                     Debug.Log("Nearby Wolves: " + sStats.nameTag);
 
                     if ((sStats.gender != stats.gender) && sStats.lookingForMate)
@@ -410,7 +411,8 @@ public class WolfBehavior : MonoBehaviour
 
                     foreach (Collider suitor in suitors)
                     {
-                        animalStats sStats = suitor.GetComponentInParent<animalStats>();
+                        animalStats sStats = suitor != null ? suitor.GetComponentInParent<animalStats>() : null;
+                        if (sStats == null || sStats.isDead) continue;
 
                         if (sStats.attractiveness > maxAttract)
                         {
@@ -526,9 +528,9 @@ public class WolfBehavior : MonoBehaviour
                 for (int i = 0; i < foodCount; i++)
                 {
                     Collider food = foodInRange[i];
-                    HabitatResource foodResource = food.GetComponentInParent<HabitatResource>();
+                    HabitatResource foodResource = food != null ? food.GetComponentInParent<HabitatResource>() : null;
 
-                    if (foodResource.IsDepleted)
+                    if (foodResource == null || !foodResource.isActiveAndEnabled || foodResource.IsDepleted || foodResource.Kind != HabitatResource.ResourceKind.Meat)
                     {
                         continue;
                     }
@@ -569,11 +571,11 @@ public class WolfBehavior : MonoBehaviour
                             eatingCoroutine = StartCoroutine(Eat(foodTarget));
                         }
                     }
+                    return;
                 }
             }
-            else
             {
-                Debug.Log("No Corpses in range");
+                Debug.Log("No edible corpses in range");
 
                 float weakestStat = 100;
                 animalStats weakest = null;
@@ -587,13 +589,17 @@ public class WolfBehavior : MonoBehaviour
                     for (int i = 0; i < deerCount; i++)
                     {
                         Collider prey = deer[i];
+                        if (prey == null) continue;
+                        var preyBehavior = prey.GetComponentInParent<DeerBehavior>();
+                        if (preyBehavior == null) continue;
 
-                        if (prey.GetComponentInParent<DeerBehavior>() == selectedDeer)
+                        if (preyBehavior == selectedDeer)
                         {
                             continue;
                         }
 
                         animalStats preyStats = prey.GetComponentInParent<animalStats>();
+                        if (preyStats == null || preyStats.isDead) continue;
 
                         float weightedWeakness = preyStats.stamina;
                         if (!preyStats.isMature)
@@ -608,7 +614,7 @@ public class WolfBehavior : MonoBehaviour
                         }
                         else if (weightedWeakness == weakestStat)
                         {
-                            if (preyStats.isMature && !weakest.isMature)
+                            if (weakest == null || (preyStats.isMature && !weakest.isMature))
                             {
                                 weakestStat = weightedWeakness;
                                 weakest = preyStats;
@@ -620,27 +626,31 @@ public class WolfBehavior : MonoBehaviour
                     {
                         selectedDeer = weakest.GetComponentInParent<DeerBehavior>();
                     }
-                    else if (selectedDeer != null)
+                    else if (selectedDeer != null && weakest != null)
                     {
-                        if (weakestStat < selectedDeer.GetComponentInParent<animalStats>().stamina && weakestStat < stats.stamina)
+                        var selectedStats = selectedDeer.GetComponentInParent<animalStats>();
+                        if (selectedStats == null || selectedStats.isDead || (weakestStat < selectedStats.stamina && weakestStat < stats.stamina))
                         {
                             selectedDeer = weakest.GetComponentInParent<DeerBehavior>();
                         }
                     }
-                    else
-                    {
-                        return;
-                    }
-
                     if (selectedDeer != null)
                     {
+                        var selectedStats = selectedDeer.GetComponentInParent<animalStats>();
+                        if (selectedStats == null || selectedStats.isDead)
+                        {
+                            selectedDeer = null;
+                            targetTransform = Vector3.zero;
+                            return;
+                        }
                         stopWandering();
                         bState = BehaviorState.Hungry;
                         mState = MovementState.Running;
 
                         if ((myTransform.position - selectedDeer.transform.position).sqrMagnitude <= attackDistance)
                         {
-                            selectedDeer.GetComponentInParent<animalStats>().isDead = true;
+                            selectedStats.isDead = true;
+                            selectedDeer = null;
                             targetTransform = Vector3.zero;
                         }
                         else if ((myTransform.position - selectedDeer.transform.position).sqrMagnitude <= chaseStartDistance)
@@ -696,9 +706,9 @@ public class WolfBehavior : MonoBehaviour
                 for (int i = 0; i < pondCount; i++)
                 {
                     Collider water = waterInRange[i];
-                    HabitatResource waterResource = water.GetComponentInParent<HabitatResource>();
+                    HabitatResource waterResource = water != null ? water.GetComponentInParent<HabitatResource>() : null;
 
-                    if (waterResource.IsDepleted)
+                    if (waterResource == null || !waterResource.isActiveAndEnabled || waterResource.IsDepleted || waterResource.Kind != HabitatResource.ResourceKind.Water)
                     {
                         continue;
                     }
@@ -824,7 +834,7 @@ public class WolfBehavior : MonoBehaviour
 
     private IEnumerator SpawnChildren(animalStats partner)
     {
-        WolfBehavior partnerBehavior = partner.GetComponentInParent<WolfBehavior>();
+        WolfBehavior partnerBehavior = partner != null ? partner.GetComponentInParent<WolfBehavior>() : null;
 
         yield return new WaitForSeconds(5);
 
@@ -903,37 +913,38 @@ public class WolfBehavior : MonoBehaviour
 
     private IEnumerator Eat(Collider food)
     {
-        HabitatResource foodResource = food.GetComponentInParent<HabitatResource>();
+        HabitatResource foodResource = food != null ? food.GetComponentInParent<HabitatResource>() : null;
 
         yield return new WaitForSeconds(5);
 
-        foodResource.Deplete();
-        stats.hunger += 30;
+        // Another animal may have finished this resource during the wait.
+        if (stats != null && !stats.isDead && food != null && foodResource != null
+            && foodResource.Kind == HabitatResource.ResourceKind.Meat)
+        {
+            float capacity = foodResource.Capacity;
+            float consumed = foodResource.Consume(capacity);
+            stats.hunger = Mathf.Min(stats.maxHunger, stats.hunger + 30f * consumed / capacity);
+        }
 
+        eatingCoroutine = null;
         stopEating();
     }
 
     private IEnumerator Drink(Collider water)
     {
-        HabitatResource waterResource = water.GetComponentInParent<HabitatResource>();
+        HabitatResource waterResource = water != null ? water.GetComponentInParent<HabitatResource>() : null;
 
         yield return new WaitForSeconds(5);
 
-        float waterConsumption = stats.maxThirst - stats.thirst;
-
-        if (waterResource.Amount < waterConsumption)
+        if (stats != null && !stats.isDead && water != null && waterResource != null
+            && waterResource.Kind == HabitatResource.ResourceKind.Water)
         {
-            stats.thirst += waterResource.Amount;
-            waterResource.Deplete();
-        }
-        else
-        {
-            waterResource.Consume(waterConsumption);
-            stats.thirst += waterConsumption;
-            stats.isThirsty = false;
+            float consumed = waterResource.Consume(Mathf.Max(0, stats.maxThirst - stats.thirst));
+            stats.thirst = Mathf.Min(stats.maxThirst, stats.thirst + consumed);
+            stats.isThirsty = stats.thirst <= stats.maxThirst * stats.thirstFloor;
         }
 
-
+        drinkingCoroutine = null;
         stopDrinking();
     }
 }

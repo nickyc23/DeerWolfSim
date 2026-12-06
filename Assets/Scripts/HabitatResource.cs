@@ -82,6 +82,13 @@ namespace DeerWolfSim
             if (!isActiveAndEnabled || clock == null) return 0;
             float consumed = stock.Consume(amount, clock.TotalDays);
             ApplyVisuals();
+            if (IsDepleted && kind == ResourceKind.Meat && !canRegrow)
+            {
+                // Remove it from physics immediately; Destroy completes at the end of the frame.
+                // A second eater in this frame will receive zero from Consume.
+                gameObject.SetActive(false);
+                Destroy(gameObject);
+            }
             return consumed;
         }
 

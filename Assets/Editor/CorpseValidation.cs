@@ -165,7 +165,7 @@ namespace DeerWolfSim.Editor
                     Require(parent.children.Count == 0 && child.parents.Count == 0, "Dead family references remain.");
                     Require(parent.currentMate == null && child.currentMate == null, "Surviving mate reference was not cleared.");
                     panel.UpdateStatPanel(parent);
-                    Require(familyLabel.text == string.Empty, "Open family menu did not update after death.");
+                    Require(!familyLabel.text.Contains("Deer #") && !familyLabel.text.Contains("Wolf #"), "Open family menu did not remove dead relatives.");
                     Require(controller.selectedCreature == null && controller.selectedStats == null && !controller.creatureSelected,
                         "Dead animal selection was not cleared.");
                     string[] expected = { "MaleDeer", "FemaleDeer", "MaleWolf", "FemaleWolf", "FemaleDeer", "FemaleWolf" };

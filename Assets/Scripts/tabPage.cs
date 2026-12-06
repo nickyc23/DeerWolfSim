@@ -16,11 +16,14 @@ public class tabPage : MonoBehaviour
     [SerializeField] private PlacePrefab2 placementManager;
 
     private gameController gameController;
+    private PlacePrefab legacyPlacementManager;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         gameController = FindAnyObjectByType<gameController>();
+        if (placementManager == null) placementManager = FindAnyObjectByType<PlacePrefab2>(FindObjectsInactive.Include);
+        if (placementManager == null) legacyPlacementManager = FindAnyObjectByType<PlacePrefab>(FindObjectsInactive.Include);
 
         rTransform = GetComponent<RectTransform>();
 
@@ -34,7 +37,7 @@ public class tabPage : MonoBehaviour
         {
             screenOut = !screenOut;
 
-            if (screenOut && gameController.selectedCreature != null)
+            if (screenOut && gameController != null && gameController.selectedCreature != null)
             {
                 gameController.DeselectCreature();
             }
@@ -42,11 +45,14 @@ public class tabPage : MonoBehaviour
 
         Vector2 targetPosition = screenOut ? outPosition : hiddenPosition;
 
-        placementManager.gameObject.SetActive(rTransform.anchoredPosition.y > (hiddenPosition.y + 5));
+        bool showPlacement = rTransform.anchoredPosition.y > (hiddenPosition.y + 5);
+        if (placementManager != null) placementManager.gameObject.SetActive(showPlacement);
+        else if (legacyPlacementManager != null) legacyPlacementManager.gameObject.SetActive(showPlacement);
 
         if (!screenOut)
         {
-            placementManager.ClearSelection();
+            if (placementManager != null) placementManager.ClearSelection();
+            else if (legacyPlacementManager != null) legacyPlacementManager.ClearSelection();
         }
 
         rTransform.anchoredPosition = Vector2.Lerp(

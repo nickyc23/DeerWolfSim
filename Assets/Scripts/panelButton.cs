@@ -9,9 +9,15 @@ public class panelButton : MonoBehaviour
 
     public void SelectCreature()
     {
-        placementManager.SelectPrefab(
-            creaturePrefabs,
-            GetComponent<Button>()
-        );
+        if (placementManager == null) placementManager = FindAnyObjectByType<PlacePrefab2>(FindObjectsInactive.Include);
+        var button = GetComponent<Button>();
+        if (button == null || creaturePrefabs == null || creaturePrefabs.Length == 0) return;
+        if (placementManager != null) placementManager.SelectPrefab(creaturePrefabs, button);
+        else
+        {
+            // SampleScene still uses the original placement component.
+            var legacyPlacement = FindAnyObjectByType<PlacePrefab>(FindObjectsInactive.Include);
+            if (legacyPlacement != null) legacyPlacement.SelectPrefab(creaturePrefabs, button);
+        }
     }
 }

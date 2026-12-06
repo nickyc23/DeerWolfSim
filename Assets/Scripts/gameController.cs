@@ -58,7 +58,9 @@ public class gameController : MonoBehaviour
             return;
         }
 
-        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        var camera = Camera.main;
+        if (camera == null) { UpdateHover(null); return; }
+        Ray ray = camera.ScreenPointToRay(Input.mousePosition);
 
         if (Physics.Raycast(ray, out RaycastHit hit, 1000f, creatureLayers))
         {
@@ -129,7 +131,7 @@ public class gameController : MonoBehaviour
 
     private void SelectCreature(GameObject target)
     {
-        tabPage.screenOut = false;
+        if (tabPage != null) tabPage.screenOut = false;
 
         GameObject previousSelection = selectedCreature;
 
@@ -141,7 +143,7 @@ public class gameController : MonoBehaviour
         UpdateOutline(previousSelection);
         UpdateOutline(selectedCreature);
 
-        statsPanel.firstOut = false;
+        if (statsPanel != null) statsPanel.firstOut = false;
 
         Debug.Log("Selected: " + selectedCreature.name);
     }
