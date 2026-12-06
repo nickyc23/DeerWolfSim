@@ -74,6 +74,19 @@ namespace DeerWolfSim.Editor
             SessionState.SetBool(Pending, true);
             EditorApplication.isPlaying = true;
         }
+        public static void Build()
+        {
+            var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
+            Require(scenes.Contains("Assets/Scenes/Main Scene.unity"), "Main Scene is missing from build settings.");
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+                scenes = scenes,
+                locationPathName = "Logs/MergedMainBuild/DeerWolfSim.exe",
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.Development
+            });
+            Debug.Log($"MERGED MAIN BUILD: {report.summary.result}; errors={report.summary.totalErrors}; warnings={report.summary.totalWarnings}");
+            EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+        }
         [InitializeOnLoadMethod] static void Resume()
         {
             if (!SessionState.GetBool(Pending, false)) return;
@@ -206,10 +219,18 @@ namespace DeerWolfSim.Editor
             initialized.Initialize(controller, cycle); initialized.Initialize(controller, cycle);
             cycle.Clock.Advance(1, 1);
             Require(initialized.age == age + 1, "Clock binding lost or duplicated day event.");
+            Require(initialized.matingTimer == 0, "Merged mating cooldown did not advance with the clock.");
+            cycle.Clock.Advance(1, 1);
+            Require(initialized.lookingForMate, "Merged mating cooldown did not enable mate seeking.");
             foreach (string scene in new[] { "Main Scene", "SampleScene" })
             {
                 EditorSceneManager.LoadSceneInPlayMode("Assets/Scenes/" + scene + ".unity", new LoadSceneParameters(LoadSceneMode.Single));
                 yield return 3;
+                foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
+                    foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                        Require(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject) == 0,
+                            "Missing script in " + scene + ": " + child.name);
+                if (scene == "Main Scene") Require(Object.FindAnyObjectByType<TitleFade>() != null, "Title screen script failed to load.");
                 var tab = Object.FindAnyObjectByType<tabPage>();
                 Require(tab != null, "Missing placement tab in " + scene);
                 tab.screenOut = true;

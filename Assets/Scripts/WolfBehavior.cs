@@ -516,6 +516,8 @@ public class WolfBehavior : MonoBehaviour
 
         if (stats.isHungry)
         {
+            foodLayer = LayerMask.GetMask("Corpse");
+
             int foodCount = Physics.OverlapSphereNonAlloc(transform.position, foodDetectionRadius, foodInRange, foodLayer);
 
             if (foodCount > 0)
@@ -847,7 +849,11 @@ public class WolfBehavior : MonoBehaviour
         stats.currentMate = null;
         partner.currentMate = null;
 
-        partner.lookingForMate = true;
+        stats.lookingForMate = false;
+        stats.matingTimer = 3;
+
+        partner.lookingForMate = false;
+        partner.matingTimer = 1;
 
         bState = BehaviorState.Default;
         partnerBehavior.bState = BehaviorState.Default;

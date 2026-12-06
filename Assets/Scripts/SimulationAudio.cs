@@ -5,6 +5,10 @@ namespace DeerWolfSim
     [DisallowMultipleComponent]
     public sealed class SimulationAudio : MonoBehaviour
     {
+        [Header("Music")]
+        [SerializeField] private AudioClip musicClip;
+        [Range(0, 1)][SerializeField] private float musicVolume = .1f;
+
         [Header("Forest background")]
         [SerializeField] private AudioClip forestAmbience;
         [SerializeField] private AudioClip nightAmbience;
@@ -19,6 +23,7 @@ namespace DeerWolfSim
         [Min(0)] [SerializeField] private float minimumPopInterval = .075f;
 
         private static SimulationAudio current;
+        private AudioSource musicSource;
         private AudioSource ambienceSource;
         private AudioSource placementSource;
         private AudioSource nightSource;
@@ -27,6 +32,10 @@ namespace DeerWolfSim
 
         private void Awake()
         {
+            musicSource = CreateSource(true);
+            musicSource.clip = musicClip;
+            musicSource.volume = musicVolume;
+
             ambienceSource = CreateSource(true);
             ambienceSource.clip = forestAmbience;
             nightSource = CreateSource(true);
@@ -55,6 +64,8 @@ namespace DeerWolfSim
             UpdateVolumes();
             if (forestAmbience != null) ambienceSource.Play();
             if (nightAmbience != null) nightSource.Play();
+
+            if (musicClip != null) musicSource.Play();
         }
 
         private void Update()
@@ -85,6 +96,7 @@ namespace DeerWolfSim
 
         private void OnDisable()
         {
+            musicSource.Stop();
             ambienceSource.Stop();
             nightSource.Stop();
             placementSource.Stop();
