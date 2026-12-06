@@ -244,7 +244,7 @@ PrefabInstance:
       addedObject: {fileID: 11400000}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: a5feb3e21e23a8642b05e24c665ee529, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 4379866722957399574}
+      addedObject: {fileID: 741015753383447925}
   m_SourcePrefab: {fileID: 100100000, guid: a5feb3e21e23a8642b05e24c665ee529, type: 3}
 --- !u!1 &3873237885198359704 stripped
 GameObject:
@@ -291,8 +291,8 @@ MonoBehaviour:
   capacity: 100
   resourceRenderers: []
   waterSurface: {fileID: 0}
---- !u!64 &4379866722957399574
-MeshCollider:
+--- !u!65 &741015753383447925
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -309,7 +309,6 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 0}
+  serializedVersion: 3
+  m_Size: {x: 0.64821327, y: 0.7583678, z: 0.6601399}
+  m_Center: {x: -0.0034237504, y: 0.35785615, z: -0.041907728}
