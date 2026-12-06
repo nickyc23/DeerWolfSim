@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.UI;
 
 namespace DeerWolfSim
 {
@@ -21,7 +20,6 @@ namespace DeerWolfSim
         public double ElapsedDays => Clock?.ElapsedDays ?? 0;
         public bool IsDay => settings != null && settings.IsDay(Hour);
         public float Daylight => settings != null ? settings.Daylight(Hour) : 1;
-        public int DaySpeed { get; private set; } = 1;
         public event Action<long> DayChanged;
 
         private Material originalSkybox, runtimeSkybox;
@@ -32,8 +30,6 @@ namespace DeerWolfSim
         private Light originalSun;
         private bool captured;
         private GUIStyle clockStyle;
-        private GameObject speedControls;
-        private Text speedLabel;
 
         private void Awake()
         {
@@ -74,66 +70,12 @@ namespace DeerWolfSim
             }
             captured = true;
             ApplyLighting();
-            CreateSpeedControls();
-            speedControls.SetActive(settings.showClock);
         }
 
         private void Update()
         {
-            AdvanceCalendar(Time.deltaTime);
+            Clock.Advance(Time.deltaTime, Mathf.Max(1, settings.secondsPerDay));
             ApplyLighting();
-            speedControls.SetActive(settings.showClock);
-        }
-
-        // Scale only calendar time. Keep the existing game speed and pause behavior.
-        public void AdvanceCalendar(float simulationSeconds)
-        {
-            Clock.Advance((double)simulationSeconds * DaySpeed, Mathf.Max(1, settings.secondsPerDay));
-        }
-
-        public void CycleDaySpeed()
-        {
-            DaySpeed = DaySpeed % 3 + 1;
-            if (speedLabel != null) speedLabel.text = $"Day speed: {DaySpeed}x  >";
-        }
-
-        private void CreateSpeedControls()
-        {
-            if (speedControls != null) return;
-            // Use the scene's UI event system so these clicks also block world placement/selection.
-            speedControls = new GameObject("Day Speed Controls", typeof(Canvas), typeof(GraphicRaycaster));
-            speedControls.transform.SetParent(transform, false);
-            var canvas = speedControls.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 100;
-
-            var buttonObject = new GameObject("Day Speed", typeof(RectTransform), typeof(Image), typeof(Button));
-            buttonObject.transform.SetParent(speedControls.transform, false);
-            var rect = buttonObject.GetComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 1);
-            rect.pivot = new Vector2(.5f, 1);
-            rect.anchoredPosition = new Vector2(0, -52);
-            rect.sizeDelta = new Vector2(260, 32);
-            var background = buttonObject.GetComponent<Image>();
-            background.color = new Color(.12f, .15f, .12f, .9f);
-            var button = buttonObject.GetComponent<Button>();
-            button.targetGraphic = background;
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-            button.onClick.AddListener(CycleDaySpeed);
-
-            var labelObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
-            labelObject.transform.SetParent(buttonObject.transform, false);
-            var labelRect = labelObject.GetComponent<RectTransform>();
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
-            speedLabel = labelObject.GetComponent<Text>();
-            speedLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            speedLabel.fontSize = 18;
-            speedLabel.alignment = TextAnchor.MiddleCenter;
-            speedLabel.color = Color.white;
-            speedLabel.raycastTarget = false;
-            speedLabel.text = $"Day speed: {DaySpeed}x  >";
         }
 
         private void ApplyLighting()
@@ -168,7 +110,6 @@ namespace DeerWolfSim
 
         private void OnDisable()
         {
-            if (speedControls != null) speedControls.SetActive(false);
             if (!captured) return;
             RenderSettings.ambientMode = originalAmbientMode;
             RenderSettings.ambientLight = originalAmbientLight;
@@ -184,11 +125,6 @@ namespace DeerWolfSim
             }
             if (runtimeSkybox != null) Destroy(runtimeSkybox);
             captured = false;
-        }
-
-        private void OnDestroy()
-        {
-            if (speedControls != null) Destroy(speedControls);
         }
     }
 }
