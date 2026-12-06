@@ -13,9 +13,11 @@ namespace DeerWolfSim.Editor
             if (!Application.isPlaying) return;
             var resource = (HabitatResource)target;
             EditorGUILayout.LabelField("Available", $"{resource.Amount:0.##} / {resource.Capacity:0.##}");
-            EditorGUILayout.LabelField("Next depletion recovery", $"{resource.NextRecoveryDays} game day(s)");
-            if (resource.IsDepleted)
+            if (resource.CanRegrow) EditorGUILayout.LabelField("Next depletion recovery", $"{resource.NextRecoveryDays} game day(s)");
+            if (resource.IsDepleted && resource.CanRegrow)
                 EditorGUILayout.LabelField("Regrowth remaining", $"{resource.DaysUntilRegrowth:0.000} game day(s)");
+            if (!resource.CanRegrow)
+                EditorGUILayout.HelpBox("This resource is permanently depleted when empty; it will never regrow.", MessageType.Info);
             if (!resource.HasClock)
                 EditorGUILayout.HelpBox("No simulation clock is bound. Add a configured DayNightCycle before Play.", MessageType.Warning);
             using (new EditorGUI.DisabledScope(!resource.HasClock || resource.IsDepleted))

@@ -11,14 +11,16 @@ namespace DeerWolfSim
         public int NextRecoveryDays { get; private set; } = 1;
         public double RegrowAt { get; private set; } = double.NaN;
 
+        private readonly bool canRegrow;
         private double lastTime;
         private double restAt;
 
-        public ResourceRegrowth(float capacity, double now)
+        public ResourceRegrowth(float capacity, double now, bool canRegrow = true)
         {
             if (float.IsNaN(capacity) || float.IsInfinity(capacity) || capacity <= 0)
                 throw new ArgumentOutOfRangeException(nameof(capacity));
             ValidateTime(now);
+            this.canRegrow = canRegrow;
             Capacity = Amount = capacity;
             lastTime = now;
             restAt = now + 1;
@@ -31,7 +33,7 @@ namespace DeerWolfSim
             lastTime = now;
             if (IsDepleted)
             {
-                if (now < RegrowAt) return;
+                if (!canRegrow || now < RegrowAt) return;
                 Amount = Capacity;
                 // Time spent empty never counts as rest. Large clock jumps still include
                 // all the full available days AFTER the resource actually regrew.
@@ -60,7 +62,7 @@ namespace DeerWolfSim
             restAt = now + 1;
             if (IsDepleted)
             {
-                RegrowAt = now + NextRecoveryDays;
+                RegrowAt = canRegrow ? now + NextRecoveryDays : double.PositiveInfinity;
                 if (NextRecoveryDays < int.MaxValue) NextRecoveryDays++;
             }
             return consumed;
