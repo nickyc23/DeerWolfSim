@@ -18,7 +18,7 @@ namespace DeerWolfSim.Editor
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     if (GUILayout.Button("Start Eating")) deer.StartEating();
-                    if (GUILayout.Button("Stop Eating")) deer.StopEating();
+                    if (GUILayout.Button("Stop Eating")) deer.stopEating();
                     if (GUILayout.Button("Die")) deer.Die();
                 }
             }

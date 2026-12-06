@@ -1,3 +1,4 @@
+using DeerWolfSim;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,6 +33,8 @@ public class DeerBehavior : MonoBehaviour
 
     [SerializeField] private LayerMask enemyLayer;
     [SerializeField] private LayerMask deerLayer;
+    [SerializeField] private LayerMask foodLayer;
+    [SerializeField] private LayerMask waterLayer;
     [SerializeField] private LayerMask obstacleLayer;
 
     private float rayDistance = 3f;
@@ -40,10 +43,14 @@ public class DeerBehavior : MonoBehaviour
     private RaycastHit forwardHitInfo;
     private RaycastHit leftHitInfo;
     private RaycastHit rightHitInfo;
+    private RaycastHit FLHitInfo;
+    private RaycastHit FRHitInfo;
 
     private bool forwardHit;
     private bool leftHit;
     private bool rightHit;
+    private bool FLHit;
+    private bool FRHit;
 
     private bool noDetect = true;
     private bool randDir = true;
@@ -56,6 +63,7 @@ public class DeerBehavior : MonoBehaviour
     private Collider[] enemies = new Collider[20];
     private Collider[] deer = new Collider[40];
     private Collider[] foodInRange = new Collider[20];
+    private Collider[] waterInRange = new Collider[5];
 
     //private float enemyDetectionTimer;
 
@@ -65,9 +73,11 @@ public class DeerBehavior : MonoBehaviour
 
     private Coroutine wanderingCoroutine;
     private Coroutine matingCoroutine;
+    private Coroutine eatingCoroutine;
 
     public bool canWander = false;
     public bool isMating = false;
+    public bool isEating = false;
     [SerializeField] private GameObject babyDeerPrefab;
 
     private float runTimer = 0;
@@ -107,6 +117,7 @@ public class DeerBehavior : MonoBehaviour
             {
                 deathStarted = true;
                 stopMating();
+                stopEating();
                 StopAllCoroutines();
                 targetTransform = Vector3.zero;
                 stats.lookingForMate = false;
@@ -135,16 +146,21 @@ public class DeerBehavior : MonoBehaviour
         //    StartCoroutine(EnemyDetection());
         //}
 
-        bool eating = bState == BehaviorState.Hungry && targetTransform == Vector3.zero;
-
-        animator.SetBool("IsEating", eating);
-        if (eating)
+        animator.SetBool("IsEating", isEating);
+        if (isEating)
         {
             stopWandering();
             rb.linearVelocity = Vector3.zero;
             mState = MovementState.Idle;
             animator.SetInteger("MoveState", 0);
             return;
+        }
+        if (!stats.isHungry && bState == BehaviorState.Hungry)
+        {
+            bState = BehaviorState.Default;
+            targetTransform = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
+            mState = MovementState.Idle;
         }
 
         if (bState == BehaviorState.Mating)
@@ -166,6 +182,12 @@ public class DeerBehavior : MonoBehaviour
         if (stats.lookingForMate && !stats.isHungry && !stats.isThirsty)
         {
             MateDetection();
+        }
+
+        if (stats.isHungry && !stats.isExhausted)
+        {
+            Debug.Log("calling FoodDetection");
+            FoodDetection();
         }
 
         if (bState == BehaviorState.Default && canWander)
@@ -352,6 +374,7 @@ public class DeerBehavior : MonoBehaviour
         {
             stopWandering();
             stopMating();
+            stopEating();
 
             bState = BehaviorState.Afraid;
 
@@ -497,6 +520,75 @@ public class DeerBehavior : MonoBehaviour
         }
     }
 
+    private void FoodDetection()
+    {
+        if (stats.isHungry)
+        {
+            int foodCount = Physics.OverlapSphereNonAlloc(transform.position, foodDetectionRadius, foodInRange, foodLayer);
+
+            if (foodCount > 0)
+            {
+                Debug.Log("Detecting food in range");
+
+                float minDistance = 100;
+                Collider foodTarget = null;
+
+                for (int i = 0; i < foodCount; i++)
+                {
+                    Collider food = foodInRange[i];
+                    HabitatResource foodResource = food.GetComponentInParent<HabitatResource>();
+
+                    if (foodResource.IsDepleted)
+                    {
+                        continue;
+                    }
+
+                    float distance = Vector3.Distance(myTransform.position, food.transform.position);
+
+
+                    if (distance < minDistance)
+                    {
+                        minDistance = distance;
+                        foodTarget = food;
+                    }
+                }
+
+                if (foodTarget != null)
+                {
+                    stopWandering();
+                    bState = BehaviorState.Hungry;
+
+                    if (!isEating)
+                    {
+                        mState = MovementState.Walking;
+
+                        if (noDetect)
+                        {
+                            targetTransform = foodTarget.transform.position;
+                        }
+
+                        //Debug.Log((myTransform.position - mostAttractive.transform.position).sqrMagnitude);
+
+                        Vector3 foodDistance = myTransform.position - foodTarget.transform.position;
+                        foodDistance.y = 0f;
+
+                        if (foodDistance.sqrMagnitude <= 1f)
+                        {
+                            Debug.Log("isEating");
+                            isEating = true;
+                            eatingCoroutine = StartCoroutine(Eat(foodTarget));
+                        }
+                    }
+                }
+            }
+            else
+            {
+                Debug.Log("No food in range");
+            }
+        }
+        
+    }
+
     private void ObstacleDetection()
     {
         // Starting position of the rays (slightly above the ground)
@@ -506,8 +598,10 @@ public class DeerBehavior : MonoBehaviour
         Vector3 forwardDirection = myTransform.forward;
         Vector3 leftDirection = Quaternion.Euler(0f, -rayAngle, 0f) * forwardDirection;
         Vector3 rightDirection = Quaternion.Euler(0f, rayAngle, 0f) * forwardDirection;
+        Vector3 FLDirection = Quaternion.Euler(0f, -rayAngle/2, 0f) * forwardDirection;
+        Vector3 FRDirection = Quaternion.Euler(0f, rayAngle/2, 0f) * forwardDirection;
 
-        if(bState == BehaviorState.Mating)
+        if (bState == BehaviorState.Mating)
         {
             obstacleLayer &= ~(1 << LayerMask.NameToLayer("Deer"));
         }
@@ -520,29 +614,38 @@ public class DeerBehavior : MonoBehaviour
         forwardHit = Physics.Raycast(rayOrigin, forwardDirection, out forwardHitInfo, rayDistance, obstacleLayer);
         leftHit = Physics.Raycast(rayOrigin, leftDirection, out leftHitInfo, rayDistance, obstacleLayer);
         rightHit = Physics.Raycast(rayOrigin, rightDirection, out rightHitInfo, rayDistance, obstacleLayer);
+        FLHit = Physics.Raycast(rayOrigin, FLDirection, out FLHitInfo, rayDistance, obstacleLayer);
+        FRHit = Physics.Raycast(rayOrigin, FRDirection, out FRHitInfo, rayDistance, obstacleLayer);
 
         // Display the rays in the Scene view
         Debug.DrawRay(rayOrigin, forwardDirection * rayDistance, forwardHit ? Color.red : Color.green);
         Debug.DrawRay(rayOrigin, leftDirection * rayDistance, leftHit ? Color.red : Color.green);
         Debug.DrawRay(rayOrigin, rightDirection * rayDistance, rightHit ? Color.red : Color.green);
+        Debug.DrawRay(rayOrigin, FLDirection * rayDistance, FLHit ? Color.red : Color.green);
+        Debug.DrawRay(rayOrigin, FRDirection * rayDistance, FRHit ? Color.red : Color.green);
 
     }
 
     private void CalculateAvoidance()
     {
         // No obstacle directly ahead means no avoidance is necessary
-        if (!forwardHit && !leftHit && !rightHit)
+        if (!forwardHit && !leftHit && !rightHit && !FLHit && !FRHit)
         {
             noDetect = true;
             randDir = true;
             return;
         }
 
-        // Determine available space on each side
-        float leftClearance = leftHit ? leftHitInfo.distance : rayDistance;
-        float rightClearance = rightHit ? rightHitInfo.distance : rayDistance;
-
         noDetect = false;
+
+        // Determine available space on each side
+        float leftClearance =
+            (leftHit ? leftHitInfo.distance : rayDistance) +
+            (FLHit ? FLHitInfo.distance : rayDistance);
+
+        float rightClearance =
+            (rightHit ? rightHitInfo.distance : rayDistance) +
+            (FRHit ? FRHitInfo.distance : rayDistance);
 
         // Choose the direction with more available space
         if (leftClearance > rightClearance)
@@ -555,8 +658,8 @@ public class DeerBehavior : MonoBehaviour
             AlterDirection(1);
             return;
         }
-
-        if (!leftHit && !rightHit)
+        else
+        //if (!leftHit && !rightHit && !FLHit && !FRHit)
         {
             if (randDir)
             {
@@ -565,11 +668,7 @@ public class DeerBehavior : MonoBehaviour
             }
 
             AlterDirection(randomDirection);
-
-            return;
         }
-
-        return;
     }
 
     private void AlterDirection(int e)
@@ -646,13 +745,32 @@ public class DeerBehavior : MonoBehaviour
         stopWandering();
         stopMating();
         targetTransform = Vector3.zero;
-        bState = BehaviorState.Hungry;
+        //bState = BehaviorState.Hungry;
     }
 
     [ContextMenu("Stop Eating")]
-    public void StopEating()
+    public void stopEating()
     {
-        if (bState == BehaviorState.Hungry) bState = BehaviorState.Default;
+        if (eatingCoroutine != null)
+        {
+            StopCoroutine(eatingCoroutine);
+            eatingCoroutine = null;
+        }
+        isEating = false;
+        bState = BehaviorState.Default;
+        targetTransform = Vector3.zero;
+    }
+
+    private IEnumerator Eat(Collider food)
+    {
+        HabitatResource foodResource = food.GetComponentInParent<HabitatResource>();
+
+        yield return new WaitForSeconds(5);
+
+        foodResource.Deplete();
+        stats.hunger += 30;
+
+        stopEating();
     }
 
     [ContextMenu("Die")]

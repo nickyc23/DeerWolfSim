@@ -355,14 +355,21 @@ MonoBehaviour:
   deerLayer:
     serializedVersion: 2
     m_Bits: 128
+  foodLayer:
+    serializedVersion: 2
+    m_Bits: 1024
+  waterLayer:
+    serializedVersion: 2
+    m_Bits: 2048
   obstacleLayer:
     serializedVersion: 2
-    m_Bits: 896
+    m_Bits: 2944
   mState: 0
   bState: 0
   nState: 0
   canWander: 1
   isMating: 0
+  isEating: 0
   babyDeerPrefab: {fileID: 3873237885198359704}
 --- !u!114 &-5756258138795702763
 MonoBehaviour:
@@ -407,6 +414,7 @@ MonoBehaviour:
   isMature: 0
   isSick: 0
   isDead: 0
+  isRunning: 0
   exhaustionTimer: 0
   isExhausted: 0
 --- !u!114 &-6758986462782427653

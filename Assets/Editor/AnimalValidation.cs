@@ -189,7 +189,7 @@ namespace DeerWolfSim.Editor
                     }
                     var deer = animals[1].GetComponent<DeerBehavior>();
                     SaveSampleView();
-                    deer.StopEating();
+                    deer.stopEating();
                     deer.bState = BehaviorState.Wandering;
                     deer.mState = MovementState.Walking;
                     deer.targetTransform = deer.transform.position + Vector3.forward * 6;

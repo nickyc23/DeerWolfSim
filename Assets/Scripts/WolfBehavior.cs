@@ -29,6 +29,8 @@ public class WolfBehavior : MonoBehaviour
 
     [SerializeField] private LayerMask wolfLayer;
     [SerializeField] private LayerMask deerLayer;
+    [SerializeField] private LayerMask foodLayer;
+    [SerializeField] private LayerMask waterLayer;
     [SerializeField] private LayerMask obstacleLayer;
 
     private float rayDistance = 3f;
@@ -37,10 +39,14 @@ public class WolfBehavior : MonoBehaviour
     private RaycastHit forwardHitInfo;
     private RaycastHit leftHitInfo;
     private RaycastHit rightHitInfo;
+    private RaycastHit FLHitInfo;
+    private RaycastHit FRHitInfo;
 
     private bool forwardHit;
     private bool leftHit;
     private bool rightHit;
+    private bool FLHit;
+    private bool FRHit;
 
     private bool noDetect = true;
     private bool randDir = true;
@@ -51,6 +57,8 @@ public class WolfBehavior : MonoBehaviour
 
     private Collider[] wolves = new Collider[20];
     private Collider[] deer = new Collider[40];
+    private Collider[] foodInRange = new Collider[5];
+    private Collider[] waterInRange = new Collider[5];
 
     public MovementState mState;
     public BehaviorState bState;
@@ -61,6 +69,7 @@ public class WolfBehavior : MonoBehaviour
 
     public bool canWander = false;
     public bool isMating = false;
+    public bool isEating = false;
 
     private DeerBehavior selectedDeer;
     private float chaseStartDistance = 8f;
@@ -276,6 +285,30 @@ public class WolfBehavior : MonoBehaviour
         }
     }
 
+    private void stopMating()
+    {
+        if (matingCoroutine != null)
+        {
+            StopCoroutine(matingCoroutine);
+            matingCoroutine = null;
+        }
+        var partner = stats.currentMate;
+        stats.currentMate = null;
+        isMating = false;
+        if (bState == BehaviorState.Mating) bState = BehaviorState.Default;
+        if (partner == null) return;
+        stats.lookingForMate = !stats.isDead;
+        var partnerBehavior = partner.GetComponent<WolfBehavior>();
+        if (partner.currentMate != stats) return;
+        partner.currentMate = null;
+        partner.lookingForMate = !partner.isDead;
+        if (partnerBehavior != null)
+        {
+            partnerBehavior.stopMating();
+            if (!partner.isDead) partnerBehavior.bState = BehaviorState.Default;
+        }
+    }
+
     private void MateDetection()
     {
         //Debug.Log("Detecting Mates");
@@ -366,6 +399,8 @@ public class WolfBehavior : MonoBehaviour
         Vector3 forwardDirection = myTransform.forward;
         Vector3 leftDirection = Quaternion.Euler(0f, -rayAngle, 0f) * forwardDirection;
         Vector3 rightDirection = Quaternion.Euler(0f, rayAngle, 0f) * forwardDirection;
+        Vector3 FLDirection = Quaternion.Euler(0f, -rayAngle / 2, 0f) * forwardDirection;
+        Vector3 FRDirection = Quaternion.Euler(0f, rayAngle / 2, 0f) * forwardDirection;
 
         if (bState == BehaviorState.Mating)
         {
@@ -380,21 +415,25 @@ public class WolfBehavior : MonoBehaviour
         forwardHit = Physics.Raycast(rayOrigin, forwardDirection, out forwardHitInfo, rayDistance, obstacleLayer);
         leftHit = Physics.Raycast(rayOrigin, leftDirection, out leftHitInfo, rayDistance, obstacleLayer);
         rightHit = Physics.Raycast(rayOrigin, rightDirection, out rightHitInfo, rayDistance, obstacleLayer);
+        FLHit = Physics.Raycast(rayOrigin, FLDirection, out FLHitInfo, rayDistance, obstacleLayer);
+        FRHit = Physics.Raycast(rayOrigin, FRDirection, out FRHitInfo, rayDistance, obstacleLayer);
 
         // Display the rays in the Scene view
         Debug.DrawRay(rayOrigin, forwardDirection * rayDistance, forwardHit ? Color.red : Color.green);
         Debug.DrawRay(rayOrigin, leftDirection * rayDistance, leftHit ? Color.red : Color.green);
         Debug.DrawRay(rayOrigin, rightDirection * rayDistance, rightHit ? Color.red : Color.green);
+        Debug.DrawRay(rayOrigin, FLDirection * rayDistance, FLHit ? Color.red : Color.green);
+        Debug.DrawRay(rayOrigin, FRDirection * rayDistance, FRHit ? Color.red : Color.green);
 
         // Check whether any ray detected an obstacle
-        if (forwardHit || leftHit || rightHit)
-        {
-            Debug.Log("Obstacle detected!");
-        }
-        else
-        {
-            Debug.Log("No obstacles detected.");
-        }
+        //if (forwardHit || leftHit || rightHit)
+        //{
+        //    Debug.Log("Obstacle detected!");
+        //}
+        //else
+        //{
+        //    Debug.Log("No obstacles detected.");
+        //}
     }
 
     private void FoodDetection()
@@ -500,18 +539,25 @@ public class WolfBehavior : MonoBehaviour
     private void CalculateAvoidance()
     {
         // No obstacle directly ahead means no avoidance is necessary
-        if (!forwardHit && !leftHit && !rightHit)
+        if (!forwardHit && !leftHit && !rightHit && !FLHit && !FRHit)
         {
             noDetect = true;
             randDir = true;
             return;
         }
 
-        // Determine available space on each side
-        float leftClearance = leftHit ? leftHitInfo.distance : rayDistance;
-        float rightClearance = rightHit ? rightHitInfo.distance : rayDistance;
-
         noDetect = false;
+
+        // Determine available space on each side
+        float leftClearance =
+            (leftHit ? leftHitInfo.distance : rayDistance) +
+            (FLHit ? FLHitInfo.distance : rayDistance);
+
+        float rightClearance =
+            (rightHit ? rightHitInfo.distance : rayDistance) +
+            (FRHit ? FRHitInfo.distance : rayDistance);
+
+
 
         // Choose the direction with more available space
         if (leftClearance > rightClearance)
@@ -524,8 +570,7 @@ public class WolfBehavior : MonoBehaviour
             AlterDirection(1);
             return;
         }
-
-        if (!leftHit && !rightHit)
+        else
         {
             if (randDir)
             {
@@ -534,11 +579,7 @@ public class WolfBehavior : MonoBehaviour
             }
 
             AlterDirection(randomDirection);
-
-            return;
         }
-
-        return;
     }
 
     private void AlterDirection(int e)
@@ -560,6 +601,12 @@ public class WolfBehavior : MonoBehaviour
         WolfBehavior partnerBehavior = partner.GetComponentInParent<WolfBehavior>();
 
         yield return new WaitForSeconds(5);
+
+        if (stats.isDead || partner == null || partner.isDead || partnerBehavior == null)
+        {
+            stopMating();
+            yield break;
+        }
 
         stats.currentMate = null;
         partner.currentMate = null;

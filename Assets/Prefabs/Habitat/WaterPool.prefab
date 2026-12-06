@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 8533122906381084659}
   - component: {fileID: 5674117796326761183}
   - component: {fileID: 321939322029409561}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Water Surface
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -100,7 +100,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3425121887623975002}
   - component: {fileID: 358890545305006453}
-  m_Layer: 8
+  m_Layer: 11
   m_Name: Pond Water Obstacle
   m_TagString: Obstacle
   m_Icon: {fileID: 0}
@@ -155,7 +155,7 @@ GameObject:
   - component: {fileID: 357958973923297152}
   - component: {fileID: 1913225759100974812}
   - component: {fileID: 5429081333754201816}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Dry Pond Bed
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -246,7 +246,7 @@ GameObject:
   - component: {fileID: 4621481835037021590}
   - component: {fileID: 2393770995278594846}
   - component: {fileID: 7839756956407670362}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: WaterPool
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -338,7 +338,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8515429fb54546bc94a8a68afac2ce1e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.HabitatResource
   kind: 1
   capacity: 100

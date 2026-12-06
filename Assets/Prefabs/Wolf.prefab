@@ -187,14 +187,21 @@ MonoBehaviour:
   deerLayer:
     serializedVersion: 2
     m_Bits: 128
+  foodLayer:
+    serializedVersion: 2
+    m_Bits: 4096
+  waterLayer:
+    serializedVersion: 2
+    m_Bits: 2048
   obstacleLayer:
     serializedVersion: 2
-    m_Bits: 832
+    m_Bits: 2880
   mState: 0
   bState: 0
   nState: 0
   canWander: 1
   isMating: 0
+  isEating: 0
   babyWolfPrefab: {fileID: 3796050845320212462}
 --- !u!114 &-7391047793889664333
 MonoBehaviour:
@@ -239,6 +246,7 @@ MonoBehaviour:
   isMature: 0
   isSick: 0
   isDead: 0
+  isRunning: 0
   exhaustionTimer: 0
   isExhausted: 0
 --- !u!114 &-5811614973722708006

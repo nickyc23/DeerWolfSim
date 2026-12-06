@@ -12,7 +12,8 @@ GameObject:
   - component: {fileID: 3807181101459660412}
   - component: {fileID: 7453846150384690123}
   - component: {fileID: 2760476604184490500}
-  m_Layer: 0
+  - component: {fileID: 6597592785036613035}
+  m_Layer: 10
   m_Name: GrassPatch
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -101,10 +102,31 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8515429fb54546bc94a8a68afac2ce1e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.HabitatResource
   kind: 0
   capacity: 100
   resourceRenderers:
   - {fileID: 7453846150384690123}
   waterSurface: {fileID: 0}
+--- !u!65 &6597592785036613035
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1772172030292151135}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.46547264, y: 0.44103235, z: 0.4486619}
+  m_Center: {x: 0.067168914, y: 0.22051618, z: -0.05812843}
