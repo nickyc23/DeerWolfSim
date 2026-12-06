@@ -655,40 +655,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &933233026
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 933233020}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aabd86d21e424321acca96b34b0ab0f8, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.DayNightCycle
-  settings: {fileID: 11400000, guid: 49cd537756c244a985390512577d8e9e, type: 2}
-  sun: {fileID: 0}
---- !u!114 &933233025
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 933233020}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 36e9bd72a94c43e8ba031a2b9b738a3c, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.SimulationAudio
-  forestAmbience: {fileID: 8300000, guid: 60db7051e2194cf3902989904fc5a2df, type: 3}
-  nightAmbience: {fileID: 8300000, guid: 29a3170a48404f88999275f906087e46, type: 3}
-  dayNightCycle: {fileID: 933233026}
-  ambienceVolume: 0.15
-  fadeInSeconds: 2
-  placementPop: {fileID: 8300000, guid: 8a7e4180ad8d461889cfa126e25fd9df, type: 3}
-  placementVolume: 0.6
-  minimumPopInterval: 0.075
 --- !u!81 &933233021
 AudioListener:
   m_ObjectHideFlags: 0
@@ -807,6 +773,40 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &933233025
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 933233020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36e9bd72a94c43e8ba031a2b9b738a3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.SimulationAudio
+  forestAmbience: {fileID: 8300000, guid: 60db7051e2194cf3902989904fc5a2df, type: 3}
+  nightAmbience: {fileID: 8300000, guid: 29a3170a48404f88999275f906087e46, type: 3}
+  dayNightCycle: {fileID: 933233026}
+  ambienceVolume: 0.15
+  fadeInSeconds: 2
+  placementPop: {fileID: 8300000, guid: 8a7e4180ad8d461889cfa126e25fd9df, type: 3}
+  placementVolume: 0.6
+  minimumPopInterval: 0.075
+--- !u!114 &933233026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 933233020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aabd86d21e424321acca96b34b0ab0f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.DayNightCycle
+  settings: {fileID: 11400000, guid: 49cd537756c244a985390512577d8e9e, type: 2}
+  sun: {fileID: 0}
 --- !u!1 &952057806
 GameObject:
   m_ObjectHideFlags: 0
@@ -1092,6 +1092,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraController
   camera: {fileID: 933233022}
+  onSelect: 0
+  doneSelect: 1
 --- !u!1 &1707012437
 GameObject:
   m_ObjectHideFlags: 0

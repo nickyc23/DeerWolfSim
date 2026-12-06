@@ -170,9 +170,9 @@ public enum BehaviorState
     Default,
     Wandering,
     Hungry,
+    Thirsty,
     Afraid,
     Mating,
-    Eating
 }
 
 public enum NavigationState

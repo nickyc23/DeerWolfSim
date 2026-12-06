@@ -338,6 +338,7 @@ MonoBehaviour:
   canWander: 1
   isMating: 0
   isEating: 0
+  isDrinking: 0
   babyDeerPrefab: {fileID: 0}
 --- !u!114 &-4542470309283040001
 MonoBehaviour:

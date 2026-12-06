@@ -97,7 +97,7 @@ public class animalStats : MonoBehaviour
             isExhausted = false;
         }
 
-        if (hunger < maxHunger * hungerFloor)
+        if (hunger <= maxHunger * hungerFloor)
         {
             isHungry = true;
             Debug.Log("is Hungry");

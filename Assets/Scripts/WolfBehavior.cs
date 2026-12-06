@@ -90,7 +90,7 @@ public class WolfBehavior : MonoBehaviour
 
         myTransform = transform;
         myCollider = gameObject.GetComponent<Collider>();
-        wanderRadius = 8f;
+        wanderRadius = 12f;
 
         //base Walk Speed = 3f
         //base Run Speed = ?f
