@@ -74,6 +74,8 @@ public class statsPanel : MonoBehaviour
     // Updates stat panel to stats of selected animal
     public void UpdateStatPanel(animalStats stats)
     {
+        if (stats == null) return;
+
         // Only changes on panel open
         if (!firstOut)
         {
@@ -82,25 +84,13 @@ public class statsPanel : MonoBehaviour
             genderImage.sprite = genderSprite[stats.gender];
             genderImage.color = genderColors[stats.gender];
 
-            if (stats.parents.Count != 0)
-            {
-                parentText.text = $"Parents: {string.Join(", ", stats.parents.Select(parent => parent.nameTag))}";
-                //$"Parents: {stats.parents[0].nameTag}, {stats.parents[1].nameTag}";
-            }
-            else
-            {
-                parentText.text = $"Parents: N/A";
-            }
-
-            if (stats.children.Count != 0)
-            {
-                childrenText.text = $"Children: {string.Join(", ", stats.children.Select(child => child.nameTag))}";
-            }
-            else
-            {
-                childrenText.text = $"Children: N/A";
-            }
         }
+
+        // Refresh while open, so deaths and births update without reselecting.
+        string parentNames = string.Join(", ", stats.parents.Where(parent => parent != null).Select(parent => parent.nameTag));
+        string childNames = string.Join(", ", stats.children.Where(child => child != null).Select(child => child.nameTag));
+        parentText.text = parentNames.Length == 0 ? string.Empty : "Parents: " + parentNames;
+        childrenText.text = childNames.Length == 0 ? string.Empty : "Children: " + childNames;
 
         // The rest can change in real time
         ageText.text = $"Age: {stats.age}";

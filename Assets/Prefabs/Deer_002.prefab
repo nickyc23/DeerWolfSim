@@ -409,6 +409,9 @@ MonoBehaviour:
   lookingForMate: 0
   currentMate: {fileID: 0}
   adultPrefab: {fileID: 5940459156149941540, guid: 1c6fb430c41ce8c47b829fb2c477ba57, type: 3}
+  maleCorpsePrefab: {fileID: 5940459156149941540, guid: 902b75efc6c14870be226438bb4c0cf8, type: 3}
+  femaleCorpsePrefab: {fileID: 3873237885198359704, guid: a7c7c4f3dc6447f7ba56a56e15c59ca1, type: 3}
+  corpseDelay: 2.4
   isHungry: 0
   isThirsty: 0
   isMature: 0
