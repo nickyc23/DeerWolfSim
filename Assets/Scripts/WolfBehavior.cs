@@ -514,6 +514,8 @@ public class WolfBehavior : MonoBehaviour
 
         if (stats.isHungry)
         {
+            foodLayer = LayerMask.GetMask("Corpse");
+
             int foodCount = Physics.OverlapSphereNonAlloc(transform.position, foodDetectionRadius, foodInRange, foodLayer);
 
             if (foodCount > 0)
@@ -528,10 +530,10 @@ public class WolfBehavior : MonoBehaviour
                     Collider food = foodInRange[i];
                     HabitatResource foodResource = food.GetComponentInParent<HabitatResource>();
 
-                    if (foodResource.IsDepleted)
-                    {
-                        continue;
-                    }
+                    //if (foodResource.IsDepleted)
+                    //{
+                    //    continue;
+                    //}
 
                     float distance = Vector3.Distance(myTransform.position, food.transform.position);
 
