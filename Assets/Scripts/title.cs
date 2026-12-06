@@ -7,6 +7,8 @@ public class TitleFade : MonoBehaviour
     [SerializeField] private Image title;
     [SerializeField] private float fadeDuration = 1f;
 
+    private bool canClick = false;
+
     private void Start()
     {
         SetAlpha(0);
@@ -15,8 +17,9 @@ public class TitleFade : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetMouseButtonDown(0))
+        if (canClick && Input.GetMouseButtonDown(0))
         {
+            canClick = false;
             StartCoroutine(Fade(title.color.a, 0));
             enabled = false;
         }
@@ -34,6 +37,11 @@ public class TitleFade : MonoBehaviour
         }
 
         SetAlpha(end);
+
+        if (end == 1)
+            canClick = true;
+        else
+            Destroy(gameObject);
     }
 
     private void SetAlpha(float alpha)

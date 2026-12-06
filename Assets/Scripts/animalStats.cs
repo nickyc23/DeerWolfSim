@@ -44,6 +44,7 @@ public class animalStats : MonoBehaviour
     [System.NonSerialized] public float attractiveness;
     public bool lookingForMate;
     public animalStats currentMate;
+    public int matingTimer = 1;
 
     [SerializeField] private GameObject adultPrefab;
     [SerializeField] private GameObject maleCorpsePrefab;
@@ -84,6 +85,15 @@ public class animalStats : MonoBehaviour
         if (sickCheck == 1)
         {
             isSick = true;
+        }
+
+        if (matingTimer > 0)
+        {
+            matingTimer--;
+        }
+        else
+        {
+            lookingForMate = true;
         }
     }
 
