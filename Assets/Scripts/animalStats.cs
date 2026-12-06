@@ -96,7 +96,7 @@ public class animalStats : MonoBehaviour
         {
             matingTimer--;
         }
-        else
+        if (matingTimer <= 0)
         {
             lookingForMate = true;
         }
