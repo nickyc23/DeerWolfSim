@@ -424,7 +424,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::panelButton
   creaturePrefabs:
   - {fileID: 3796050845320212462, guid: ddfc7ee117265284e99a9a4db73c356a, type: 3}
-  placementManager: {fileID: 3407371703424172582}
+  placementManager: {fileID: 0}
   ID: 7
 --- !u!1 &736724259298692109
 GameObject:
@@ -1306,7 +1306,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::panelButton
   creaturePrefabs:
   - {fileID: 3796050845320212462, guid: ddfc7ee117265284e99a9a4db73c356a, type: 3}
-  placementManager: {fileID: 3407371703424172582}
+  placementManager: {fileID: 0}
   ID: 6
 --- !u!1 &1567905891381242364
 GameObject:
@@ -1400,7 +1400,7 @@ MonoBehaviour:
   rTransform: {fileID: 0}
   slideSpeed: 8
   screenOut: 0
-  placementManager: {fileID: 3407371703424172582}
+  placementManager: {fileID: 0}
 --- !u!1 &1612290268441126759
 GameObject:
   m_ObjectHideFlags: 0
@@ -2739,7 +2739,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::panelButton
   creaturePrefabs:
   - {fileID: 3796050845320212462, guid: ddfc7ee117265284e99a9a4db73c356a, type: 3}
-  placementManager: {fileID: 3407371703424172582}
+  placementManager: {fileID: 0}
   ID: 5
 --- !u!1 &4259074221377494797
 GameObject:
@@ -3376,7 +3376,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::panelButton
   creaturePrefabs:
   - {fileID: 3796050845320212462, guid: ddfc7ee117265284e99a9a4db73c356a, type: 3}
-  placementManager: {fileID: 3407371703424172582}
+  placementManager: {fileID: 0}
   ID: 4
 --- !u!1 &5033062921647318525
 GameObject:
@@ -4647,7 +4647,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::panelButton
   creaturePrefabs:
   - {fileID: 3873237885198359704, guid: 9e1588457a9557443a3fd1bec4afddee, type: 3}
-  placementManager: {fileID: 3407371703424172582}
+  placementManager: {fileID: 0}
   ID: 3
 --- !u!1 &6892949225258912668
 GameObject:
@@ -4799,7 +4799,7 @@ MonoBehaviour:
   creaturePrefabs:
   - {fileID: 5940459156149941540, guid: 1c6fb430c41ce8c47b829fb2c477ba57, type: 3}
   - {fileID: 3873237885198359704, guid: 9e1588457a9557443a3fd1bec4afddee, type: 3}
-  placementManager: {fileID: 3407371703424172582}
+  placementManager: {fileID: 0}
   ID: 0
 --- !u!1 &7551097576158522644
 GameObject:
@@ -4813,7 +4813,7 @@ GameObject:
   - component: {fileID: 6828465245423044471}
   - component: {fileID: 3061355097025923894}
   - component: {fileID: 8334366127422311912}
-  - component: {fileID: 3407371703424172582}
+  - component: {fileID: 8801138134470913283}
   m_Layer: 5
   m_Name: ButtonPanel
   m_TagString: Untagged
@@ -4912,7 +4912,7 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
---- !u!114 &3407371703424172582
+--- !u!114 &8801138134470913283
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4921,14 +4921,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 7551097576158522644}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d0cb657f68727484e8e2ff25899f7cf0, type: 3}
+  m_Script: {fileID: 11500000, guid: 90083f4cee69a9c4287a7a36db33c124, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlacePrefab
+  m_EditorClassIdentifier: Assembly-CSharp::PlacePrefab2
   gameController: {fileID: 0}
   groundLayer:
     serializedVersion: 2
     m_Bits: 8
-  placementInterval: 0.2
+  placementInterval: 0.01
 --- !u!1 &7669223297610614545
 GameObject:
   m_ObjectHideFlags: 0
@@ -5365,7 +5365,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::panelButton
   creaturePrefabs:
   - {fileID: 5940459156149941540, guid: 1c6fb430c41ce8c47b829fb2c477ba57, type: 3}
-  placementManager: {fileID: 3407371703424172582}
+  placementManager: {fileID: 0}
   ID: 1
 --- !u!1 &8602566481939287193
 GameObject:
@@ -5728,7 +5728,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::panelButton
   creaturePrefabs:
   - {fileID: 3873237885198359704, guid: 9e1588457a9557443a3fd1bec4afddee, type: 3}
-  placementManager: {fileID: 3407371703424172582}
+  placementManager: {fileID: 0}
   ID: 2
 --- !u!1 &9156406558528479737
 GameObject:

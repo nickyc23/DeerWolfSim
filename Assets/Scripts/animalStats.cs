@@ -1,11 +1,15 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
+using DeerWolfSim;
+using static UnityEngine.Rendering.DebugUI;
 
 public class animalStats : MonoBehaviour
 {
     private gameController gameController;
     private animalStats self;
+
+    private DayNightCycle cycle;
 
     public string species;
     public string nameTag;
@@ -57,15 +61,43 @@ public class animalStats : MonoBehaviour
     public float exhaustionTimer = 0;
     public bool isExhausted = false;
 
-    public void Initialize(gameController controller)
+    public float sickModifier = 1;
+
+    private int oldAgeThreshold;
+    public void Initialize(gameController controller, DayNightCycle dayNightCycle = null)
     {
         gameController = controller;
+        cycle = dayNightCycle;
         self = gameObject.GetComponent<animalStats>();
+
+        cycle.DayChanged += OnDayChanged;
+
+        DeerWolfSim.SimulationAudio.PlayPlacement();
+    }
+
+    private void OnDayChanged(long day)
+    {
+        age++;
+
+        int sickCheck = Random.Range(1, 21);
+
+        if (sickCheck == 1)
+        {
+            isSick = true;
+        }
+    }
+
+    private void ReduceValue()
+    {
+        hunger -= (40f / 360f) * Time.deltaTime;
+        thirst -= (70f / 360f) * Time.deltaTime;
     }
 
     private void Update()
     {
         if (isDead) return;
+
+        ReduceValue();
 
         if (stamina == 0 && !isExhausted)
         {
@@ -90,14 +122,14 @@ public class animalStats : MonoBehaviour
             {
                 exhaustionTimer = 0;
                 
-                if (stamina < maxStamina)
+                if (stamina < maxStamina * sickModifier)
                 {
                     stamina++;
                 }
             }
         }
 
-        if (isExhausted & stamina == maxStamina)
+        if (isExhausted & stamina == maxStamina * sickModifier)
         {
             isExhausted = false;
         }
@@ -136,6 +168,25 @@ public class animalStats : MonoBehaviour
         {
             thirst = maxThirst;
         }
+
+        if (hunger <= 0) isDead = true;
+        if (thirst <= 0) isDead = true;
+
+        if (age > oldAgeThreshold) isDead = true;
+
+        if (isSick)
+        {
+            sickModifier = .5f;
+        }
+        else
+        {
+            sickModifier = 1;
+        }
+
+        if (stamina > maxStamina * sickModifier)
+        {
+            stamina = maxStamina * sickModifier;
+        }
     }
 
     public void setStats(int ID, int prefabID = 0, animalStats nself = null)
@@ -150,6 +201,7 @@ public class animalStats : MonoBehaviour
                 gender = prefabID;
                 gameController.deerCount += 1;
                 isMature = true;
+                oldAgeThreshold = 13;
                 break;
             case 1: // Adult Male Deer
                 species = "Deer";
@@ -159,6 +211,7 @@ public class animalStats : MonoBehaviour
                 gender = 0;
                 gameController.deerCount += 1;
                 isMature = true;
+                oldAgeThreshold = 13;
                 break;
             case 2: // Adult Female Deer
                 species = "Deer";
@@ -168,6 +221,7 @@ public class animalStats : MonoBehaviour
                 gender = 1;
                 gameController.deerCount += 1;
                 isMature = true;
+                oldAgeThreshold = 13;
                 break;
             case 3: // Baby Deer 
                 species = "Deer";
@@ -177,6 +231,7 @@ public class animalStats : MonoBehaviour
                 gender = Random.Range(0, 2);
                 gameController.deerCount += 1;
                 isMature = false;
+                oldAgeThreshold = 13;
                 break;
             case 4: // Random Wolf
                 species = "Wolf";
@@ -186,6 +241,7 @@ public class animalStats : MonoBehaviour
                 gender = Random.Range(0, 2);
                 gameController.wolfCount += 1;
                 isMature = true;
+                oldAgeThreshold = 8;
                 break;
             case 5: // Adult Male Wolf
                 species = "Wolf";
@@ -195,6 +251,7 @@ public class animalStats : MonoBehaviour
                 gender = 0;
                 gameController.wolfCount += 1;
                 isMature = true;
+                oldAgeThreshold = 8;
                 break;
             case 6: // Adult Female Wolf
                 species = "Wolf";
@@ -204,6 +261,7 @@ public class animalStats : MonoBehaviour
                 gender = 1;
                 gameController.wolfCount += 1;
                 isMature = true;
+                oldAgeThreshold = 8;
                 break;
             case 7: // Baby Wolf 
                 species = "Wolf";
@@ -213,6 +271,7 @@ public class animalStats : MonoBehaviour
                 gender = Random.Range(0, 2);
                 gameController.wolfCount += 1;
                 isMature = false;
+                oldAgeThreshold = 8;
                 break;
             case 8: //Baby M deer to Adult M Deer
                 {
@@ -252,6 +311,12 @@ public class animalStats : MonoBehaviour
                     isHungry = nself.isHungry;
                     isThirsty = nself.isThirsty;
                     isSick = nself.isSick;
+                    sickModifier = nself.sickModifier;
+                    oldAgeThreshold = nself.oldAgeThreshold;
+
+                    maleCorpsePrefab = nself.maleCorpsePrefab;
+                    femaleCorpsePrefab = nself.femaleCorpsePrefab;
+
                     return;
                 }
         }
@@ -278,7 +343,7 @@ public class animalStats : MonoBehaviour
     private IEnumerator ReplaceWithCorpse()
     {
         corpseStarted = true;
-        var prefab = gender == 1 ? femaleCorpsePrefab : maleCorpsePrefab;
+        var prefab = gender == 1 || !isMature ? femaleCorpsePrefab : maleCorpsePrefab;
         if (prefab == null)
         {
             Debug.LogError("Assign both corpse prefabs on this animal's stats.", this);
@@ -307,6 +372,11 @@ public class animalStats : MonoBehaviour
         Destroy(gameObject);
     }
 
+    private void OnDestroy()
+    {
+        if (cycle != null) cycle.DayChanged -= OnDayChanged;
+    }
+
     public void GrowUp()
     {
         if (isDead) return;
@@ -327,7 +397,7 @@ public class animalStats : MonoBehaviour
 
                 animalStats newStats = adult.GetComponent<animalStats>();
 
-                newStats.Initialize(gameController);
+                newStats.Initialize(gameController, cycle);
                 newStats.setStats(8, 0, self);
                 adult.transform.localScale = Vector3.one * newStats.scale;
                 //DeerWolfSim.HabitatAnimalBounds.Inherit(adult, gameObject);

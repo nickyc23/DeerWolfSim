@@ -89,8 +89,8 @@ public class statsPanel : MonoBehaviour
         // Refresh while open, so deaths and births update without reselecting.
         string parentNames = string.Join(", ", stats.parents.Where(parent => parent != null).Select(parent => parent.nameTag));
         string childNames = string.Join(", ", stats.children.Where(child => child != null).Select(child => child.nameTag));
-        parentText.text = parentNames.Length == 0 ? string.Empty : "Parents: " + parentNames;
-        childrenText.text = childNames.Length == 0 ? string.Empty : "Children: " + childNames;
+        parentText.text = parentNames.Length == 0 ? "Parents: N/A" : "Parents: " + parentNames;
+        childrenText.text = childNames.Length == 0 ? "Children: N/A" : "Children: " + childNames;
 
         // The rest can change in real time
         ageText.text = $"Age: {stats.age}";
@@ -99,10 +99,10 @@ public class statsPanel : MonoBehaviour
         healthText.text = $"{stats.stamina.ToString()} / {stats.maxStamina.ToString()}";
 
         HungerBar.fillAmount = stats.hunger / stats.maxHunger;
-        hungerText.text = $"{stats.hunger.ToString()} / {stats.maxHunger.ToString()}";
+        hungerText.text = $"{Mathf.RoundToInt(stats.hunger)} / {Mathf.RoundToInt(stats.maxHunger)}";
 
         ThirstBar.fillAmount = stats.thirst / stats.maxThirst;
-        thirstText.text = $"{stats.thirst.ToString()} / {stats.maxThirst.ToString()}";
+        thirstText.text = $"{Mathf.RoundToInt(stats.thirst)} / {Mathf.RoundToInt(stats.maxThirst)}";
 
     }
     public void ChangeName()

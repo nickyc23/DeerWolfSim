@@ -1,3 +1,4 @@
+using DeerWolfSim;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,6 +7,7 @@ using UnityEngine.Rendering;
 public class WolfBehavior : MonoBehaviour
 {
     private gameController gameController;
+    private DayNightCycle cycle;
     private animalStats stats;
 
     private float moveSpeed;
@@ -66,10 +68,13 @@ public class WolfBehavior : MonoBehaviour
 
     private Coroutine wanderingCoroutine;
     private Coroutine matingCoroutine;
+    private Coroutine eatingCoroutine;
+    private Coroutine drinkingCoroutine;
 
     public bool canWander = false;
     public bool isMating = false;
     public bool isEating = false;
+    public bool isDrinking = false;
 
     private DeerBehavior selectedDeer;
     private float chaseStartDistance = 8f;
@@ -81,6 +86,7 @@ public class WolfBehavior : MonoBehaviour
     void Start()
     {
         gameController = FindAnyObjectByType<gameController>();
+        cycle = FindAnyObjectByType<DayNightCycle>();
 
         mState = MovementState.Idle;
         bState = BehaviorState.Default;
@@ -126,6 +132,33 @@ public class WolfBehavior : MonoBehaviour
 
         ObstacleDetection();
 
+        Debug.Log("IsDrinking: " + isDrinking);
+        animator.SetBool("IsEating", isEating || isDrinking);
+        if (isEating || isDrinking)
+        {
+            stopWandering();
+            rb.linearVelocity = Vector3.zero;
+            mState = MovementState.Idle;
+            animator.SetInteger("MoveState", 0);
+            return;
+        }
+
+        if (!stats.isHungry && bState == BehaviorState.Hungry)
+        {
+            bState = BehaviorState.Default;
+            targetTransform = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
+            mState = MovementState.Idle;
+        }
+
+        if (!stats.isThirsty && bState == BehaviorState.Thirsty)
+        {
+            bState = BehaviorState.Default;
+            targetTransform = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
+            mState = MovementState.Idle;
+        }
+
         if (bState == BehaviorState.Mating)
         {
             radiusOfSatisfaction = 1.5f;
@@ -147,9 +180,21 @@ public class WolfBehavior : MonoBehaviour
             MateDetection();
         }
 
-        if (stats.isHungry && !stats.isExhausted)
+        if (stats.isHungry && !stats.isExhausted && !isDrinking)
         {
-            FoodDetection();
+            if (drinkingCoroutine != null)
+                stopDrinking();
+
+            if (eatingCoroutine == null)
+                FoodDetection();
+        }
+        else if (stats.isThirsty && !stats.isExhausted && !isEating)
+        {
+            if (eatingCoroutine != null)
+                stopEating();
+
+            if (drinkingCoroutine == null)
+                DrinkDetection();
         }
 
         if (bState == BehaviorState.Default && canWander)
@@ -158,7 +203,7 @@ public class WolfBehavior : MonoBehaviour
             wanderingCoroutine = StartCoroutine(Wandering());
         }
 
-        if (bState == BehaviorState.Mating || bState == BehaviorState.Hungry)
+        if (bState == BehaviorState.Mating || bState == BehaviorState.Hungry || bState == BehaviorState.Thirsty)
         {
             nState = NavigationState.Seeking;
         }
@@ -234,7 +279,7 @@ public class WolfBehavior : MonoBehaviour
             targetTransform = Vector3.zero;
             mState = MovementState.Idle;
 
-            if (bState != BehaviorState.Mating && bState != BehaviorState.Hungry)
+            if (bState != BehaviorState.Mating && bState != BehaviorState.Hungry && bState != BehaviorState.Thirsty)
             {
                 bState = BehaviorState.Default;
             }
@@ -427,9 +472,14 @@ public class WolfBehavior : MonoBehaviour
         {
             obstacleLayer &= ~(1 << LayerMask.NameToLayer("Wolf"));
         }
+        else if (bState == BehaviorState.Thirsty)
+        {
+            obstacleLayer &= ~(1 << LayerMask.NameToLayer("Ponds"));
+        }
         else
         {
             obstacleLayer |= (1 << LayerMask.NameToLayer("Wolf"));
+            obstacleLayer |= (1 << LayerMask.NameToLayer("Ponds"));
         }
 
         // Cast the three rays
@@ -459,104 +509,259 @@ public class WolfBehavior : MonoBehaviour
 
     private void FoodDetection()
     {
-        float weakestStat = 100;
-        animalStats weakest = null;
+        if (!stats.isHungry || isEating || isDrinking)
+            return;
 
-        int deerCount = Physics.OverlapSphereNonAlloc(transform.position, foodDetectionRadius, deer, deerLayer);
-
-        if (deerCount > 0)
+        if (stats.isHungry)
         {
-            Debug.Log("Detecting deer in range");
+            int foodCount = Physics.OverlapSphereNonAlloc(transform.position, foodDetectionRadius, foodInRange, foodLayer);
 
-            for (int i = 0; i < deerCount; i++)
+            if (foodCount > 0)
             {
-                Collider prey = deer[i];
+                Debug.Log("Detecting food in range");
 
-                if (prey.GetComponentInParent<DeerBehavior>() == selectedDeer)
-                {
-                    continue;
-                }
+                float minDistance = 100;
+                Collider foodTarget = null;
 
-                animalStats preyStats = prey.GetComponentInParent<animalStats>();
+                for (int i = 0; i < foodCount; i++)
+                {
+                    Collider food = foodInRange[i];
+                    HabitatResource foodResource = food.GetComponentInParent<HabitatResource>();
 
-                float weightedWeakness = preyStats.stamina;
-                if (!preyStats.isMature)
-                {
-                    weightedWeakness += 5;
-                }
-
-                if (weightedWeakness < weakestStat)
-                {
-                    weakestStat = weightedWeakness;
-                    weakest = preyStats;
-                }
-                else if (weightedWeakness == weakestStat)
-                {
-                    if (preyStats.isMature && !weakest.isMature)
+                    if (foodResource.IsDepleted)
                     {
-                        weakestStat = weightedWeakness;
-                        weakest = preyStats;
+                        continue;
+                    }
+
+                    float distance = Vector3.Distance(myTransform.position, food.transform.position);
+
+
+                    if (distance < minDistance)
+                    {
+                        minDistance = distance;
+                        foodTarget = food;
                     }
                 }
-            }
 
-            if (weakest != null && selectedDeer == null)
-            {
-                selectedDeer = weakest.GetComponentInParent<DeerBehavior>();
-            }
-            else if (selectedDeer != null)
-            {
-                if (weakestStat < selectedDeer.GetComponentInParent<animalStats>().stamina && weakestStat < stats.stamina)
+                if (foodTarget != null)
                 {
-                    selectedDeer = weakest.GetComponentInParent<DeerBehavior>();
+                    stopWandering();
+                    bState = BehaviorState.Hungry;
+
+                    if (!isEating)
+                    {
+                        mState = MovementState.Walking;
+
+                        if (noDetect)
+                        {
+                            targetTransform = foodTarget.transform.position;
+                        }
+
+                        //Debug.Log((myTransform.position - mostAttractive.transform.position).sqrMagnitude);
+
+                        Vector3 foodDistance = myTransform.position - foodTarget.transform.position;
+                        foodDistance.y = 0f;
+
+                        if (foodDistance.sqrMagnitude <= 1f)
+                        {
+                            Debug.Log("isEating");
+                            isEating = true;
+                            eatingCoroutine = StartCoroutine(Eat(foodTarget));
+                        }
+                    }
                 }
             }
             else
             {
-                return;
-            }
+                Debug.Log("No Corpses in range");
 
-            if (selectedDeer != null)
-            {
-                stopWandering();
-                bState = BehaviorState.Hungry;
-                mState = MovementState.Running;
+                float weakestStat = 100;
+                animalStats weakest = null;
 
-                if ((myTransform.position - selectedDeer.transform.position).sqrMagnitude <= attackDistance)
+                int deerCount = Physics.OverlapSphereNonAlloc(transform.position, foodDetectionRadius, deer, deerLayer);
+
+                if (deerCount > 0)
                 {
-                    selectedDeer.GetComponentInParent<animalStats>().isDead = true;
-                }
-                else if ((myTransform.position - selectedDeer.transform.position).sqrMagnitude <= chaseStartDistance)
-                {
-                    targetTransform = selectedDeer.transform.position;
-                }
-                else
-                {
-                    if (noDetect)
+                    Debug.Log("Detecting deer in range");
+
+                    for (int i = 0; i < deerCount; i++)
                     {
-                        if(selectedDeer.mState == MovementState.Running)
+                        Collider prey = deer[i];
+
+                        if (prey.GetComponentInParent<DeerBehavior>() == selectedDeer)
                         {
-                            targetTransform = selectedDeer.targetTransform;
+                            continue;
                         }
-                        else
+
+                        animalStats preyStats = prey.GetComponentInParent<animalStats>();
+
+                        float weightedWeakness = preyStats.stamina;
+                        if (!preyStats.isMature)
+                        {
+                            weightedWeakness += 5;
+                        }
+
+                        if (weightedWeakness < weakestStat)
+                        {
+                            weakestStat = weightedWeakness;
+                            weakest = preyStats;
+                        }
+                        else if (weightedWeakness == weakestStat)
+                        {
+                            if (preyStats.isMature && !weakest.isMature)
+                            {
+                                weakestStat = weightedWeakness;
+                                weakest = preyStats;
+                            }
+                        }
+                    }
+
+                    if (weakest != null && selectedDeer == null)
+                    {
+                        selectedDeer = weakest.GetComponentInParent<DeerBehavior>();
+                    }
+                    else if (selectedDeer != null)
+                    {
+                        if (weakestStat < selectedDeer.GetComponentInParent<animalStats>().stamina && weakestStat < stats.stamina)
+                        {
+                            selectedDeer = weakest.GetComponentInParent<DeerBehavior>();
+                        }
+                    }
+                    else
+                    {
+                        return;
+                    }
+
+                    if (selectedDeer != null)
+                    {
+                        stopWandering();
+                        bState = BehaviorState.Hungry;
+                        mState = MovementState.Running;
+
+                        if ((myTransform.position - selectedDeer.transform.position).sqrMagnitude <= attackDistance)
+                        {
+                            selectedDeer.GetComponentInParent<animalStats>().isDead = true;
+                            targetTransform = Vector3.zero;
+                        }
+                        else if ((myTransform.position - selectedDeer.transform.position).sqrMagnitude <= chaseStartDistance)
                         {
                             targetTransform = selectedDeer.transform.position;
                         }
+                        else
+                        {
+                            if (noDetect)
+                            {
+                                if (selectedDeer.mState == MovementState.Running)
+                                {
+                                    targetTransform = selectedDeer.targetTransform;
+                                }
+                                else
+                                {
+                                    targetTransform = selectedDeer.transform.position;
+                                }
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    Debug.Log("No deer in range");
+
+                    if (selectedDeer != null)
+                    {
+                        selectedDeer = null;
                     }
                 }
             }
         }
-        else
-        {
-            Debug.Log("No deer in range");
-
-            if (selectedDeer != null)
-            {
-                selectedDeer = null;
-            }
-        }
     }
 
+    private void DrinkDetection()
+    {
+        if (!stats.isThirsty || isDrinking || isEating)
+            return;
+
+        if (stats.isThirsty)
+        {
+            int pondCount = Physics.OverlapSphereNonAlloc(transform.position, foodDetectionRadius, waterInRange, waterLayer);
+
+            if (pondCount > 0)
+            {
+                Debug.Log("Detecting water in range");
+
+                float minDistance = 100;
+                Collider pondTarget = null;
+                HabitatResource holdResource = null;
+
+                for (int i = 0; i < pondCount; i++)
+                {
+                    Collider water = waterInRange[i];
+                    HabitatResource waterResource = water.GetComponentInParent<HabitatResource>();
+
+                    if (waterResource.IsDepleted)
+                    {
+                        continue;
+                    }
+
+                    float distance = Vector3.Distance(myTransform.position, water.transform.position);
+
+                    if (holdResource == null)
+                    {
+                        if (distance < minDistance)
+                        {
+                            minDistance = distance;
+                            pondTarget = water;
+                            holdResource = waterResource;
+                        }
+                    }
+                    else
+                    {
+                        if (waterResource.Amount >= holdResource.Amount)
+                        {
+                            if (distance < minDistance)
+                            {
+                                minDistance = distance;
+                                pondTarget = water;
+                                holdResource = waterResource;
+                            }
+                        }
+                    }
+
+                }
+
+                if (pondTarget != null)
+                {
+                    stopWandering();
+                    bState = BehaviorState.Thirsty;
+
+                    if (!isDrinking)
+                    {
+                        mState = MovementState.Walking;
+
+                        if (noDetect)
+                        {
+                            targetTransform = pondTarget.ClosestPoint(myTransform.position);
+                        }
+
+                        Vector3 waterDistance = myTransform.position - pondTarget.ClosestPoint(myTransform.position);
+                        waterDistance.y = 0f;
+
+                        if (waterDistance.sqrMagnitude <= .5f)
+                        {
+                            Debug.Log("isDrinking");
+                            isDrinking = true;
+                            drinkingCoroutine = StartCoroutine(Drink(pondTarget));
+                        }
+                    }
+                }
+            }
+            else
+            {
+                Debug.Log("No drink in range");
+            }
+        }
+
+    }
     private void CalculateAvoidance()
     {
         // No obstacle directly ahead means no avoidance is necessary
@@ -656,7 +861,7 @@ public class WolfBehavior : MonoBehaviour
         GameObject baby = Instantiate(babyWolfPrefab, spawnPosition, randomRotation);
         animalStats babyStats = baby.GetComponent<animalStats>();
 
-        babyStats.Initialize(gameController);
+        babyStats.Initialize(gameController, cycle);
         babyStats.setStats(7);
 
         baby.transform.localScale = new Vector3(babyStats.scale, babyStats.scale, babyStats.scale);
@@ -667,6 +872,69 @@ public class WolfBehavior : MonoBehaviour
 
         babyStats.parents.Add(stats);
         babyStats.parents.Add(partner);
+    }
+
+    [ContextMenu("Stop Eating")]
+    public void stopEating()
+    {
+        if (eatingCoroutine != null)
+        {
+            StopCoroutine(eatingCoroutine);
+            eatingCoroutine = null;
+        }
+        isEating = false;
+        bState = BehaviorState.Default;
+        targetTransform = Vector3.zero;
+    }
+
+    [ContextMenu("Stop Drinking")]
+    public void stopDrinking()
+    {
+        if (drinkingCoroutine != null)
+        {
+            StopCoroutine(drinkingCoroutine);
+            drinkingCoroutine = null;
+        }
+        Debug.Log("STOPPING DRINKING");
+        isDrinking = false;
+        bState = BehaviorState.Default;
+        targetTransform = Vector3.zero;
+    }
+
+    private IEnumerator Eat(Collider food)
+    {
+        HabitatResource foodResource = food.GetComponentInParent<HabitatResource>();
+
+        yield return new WaitForSeconds(5);
+
+        foodResource.Deplete();
+        stats.hunger += 30;
+
+        stopEating();
+    }
+
+    private IEnumerator Drink(Collider water)
+    {
+        HabitatResource waterResource = water.GetComponentInParent<HabitatResource>();
+
+        yield return new WaitForSeconds(5);
+
+        float waterConsumption = stats.maxThirst - stats.thirst;
+
+        if (waterResource.Amount < waterConsumption)
+        {
+            stats.thirst += waterResource.Amount;
+            waterResource.Deplete();
+        }
+        else
+        {
+            waterResource.Consume(waterConsumption);
+            stats.thirst += waterConsumption;
+            stats.isThirsty = false;
+        }
+
+
+        stopDrinking();
     }
 }
 

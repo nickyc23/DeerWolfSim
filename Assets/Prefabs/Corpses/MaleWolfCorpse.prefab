@@ -14,7 +14,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 100010, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
       propertyPath: m_Layer
-      value: 0
+      value: 12
       objectReference: {fileID: 0}
     - target: {fileID: 400010, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
       propertyPath: m_LocalScale.x
@@ -74,15 +74,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9500000, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
       propertyPath: m_Avatar
-      value:
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 9500000, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
       propertyPath: m_Controller
-      value:
+      value: 
       objectReference: {fileID: 9100000, guid: a1014266155b4ce0a0a906ae97730d62, type: 2}
     - target: {fileID: 13700000, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: c19ce37bb54b73e45890d692ff1cd854, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -91,6 +91,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 100010, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 11400000}
+    - targetCorrespondingSourceObject: {fileID: 100010, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -3430528373069773568}
   m_SourcePrefab: {fileID: 100100000, guid: 89709d635456b1242ab79a25b48ee2d8, type: 3}
 --- !u!1 &3796050845320212462 stripped
 GameObject:
@@ -107,7 +110,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8515429fb54546bc94a8a68afac2ce1e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.HabitatResource
   kind: 2
   canRegrow: 0
@@ -115,3 +118,25 @@ MonoBehaviour:
   capacity: 100
   resourceRenderers: []
   waterSurface: {fileID: 0}
+--- !u!64 &-3430528373069773568
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3796050845320212462}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 0}

@@ -10,6 +10,7 @@ using static UnityEngine.UI.Image;
 public class DeerBehavior : MonoBehaviour
 {
     private gameController gameController;
+    private DayNightCycle cycle;
     private animalStats stats;
 
     private float moveSpeed;
@@ -91,6 +92,7 @@ public class DeerBehavior : MonoBehaviour
     void Start()
     {
         gameController = FindAnyObjectByType<gameController>();
+        cycle = FindAnyObjectByType<DayNightCycle>();
 
         mState = MovementState.Idle;
         bState = BehaviorState.Default;
@@ -149,7 +151,7 @@ public class DeerBehavior : MonoBehaviour
         //}
 
         animator.SetBool("IsEating", isEating || isDrinking);
-        if (isEating)
+        if (isEating || isDrinking)
         {
             stopWandering();
             rb.linearVelocity = Vector3.zero;
@@ -410,6 +412,8 @@ public class DeerBehavior : MonoBehaviour
             stopWandering();
             stopMating();
             stopEating();
+            stopDrinking();
+            StopAllCoroutines();
 
             bState = BehaviorState.Afraid;
 
@@ -697,7 +701,7 @@ public class DeerBehavior : MonoBehaviour
                         Vector3 waterDistance = myTransform.position - pondTarget.ClosestPoint(myTransform.position);
                         waterDistance.y = 0f;
 
-                        if (waterDistance.sqrMagnitude <= 1f)
+                        if (waterDistance.sqrMagnitude <= .5f)
                         {
                             Debug.Log("isDrinking");
                             isDrinking = true;
@@ -855,7 +859,7 @@ public class DeerBehavior : MonoBehaviour
         GameObject baby = Instantiate(babyDeerPrefab, spawnPosition, randomRotation);
         animalStats babyStats = baby.GetComponent<animalStats>();
 
-        babyStats.Initialize(gameController);
+        babyStats.Initialize(gameController, cycle);
         babyStats.setStats(3);
 
         baby.transform.localScale = new Vector3(babyStats.scale, babyStats.scale, babyStats.scale);

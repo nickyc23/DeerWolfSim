@@ -13,7 +13,7 @@ public class tabPage : MonoBehaviour
     private Vector2 outPosition = new Vector2(0, -433);
     public bool screenOut = false;
 
-    [SerializeField] private PlacePrefab placementManager;
+    [SerializeField] private PlacePrefab2 placementManager;
 
     private gameController gameController;
 

@@ -202,6 +202,7 @@ MonoBehaviour:
   canWander: 1
   isMating: 0
   isEating: 0
+  isDrinking: 0
   babyWolfPrefab: {fileID: 3796050845320212462}
 --- !u!114 &-7391047793889664333
 MonoBehaviour:
@@ -221,7 +222,7 @@ MonoBehaviour:
   gender: 0
   scale: 0
   stamina: 0
-  maxStamina: 12
+  maxStamina: 15
   hunger: 0
   maxHunger: 100
   hungerSpeed: 0
@@ -252,6 +253,7 @@ MonoBehaviour:
   isRunning: 0
   exhaustionTimer: 0
   isExhausted: 0
+  sickModifier: 1
 --- !u!114 &-5811614973722708006
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 18a18be315858d64c9a8ce50ccd52e64, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -413,6 +413,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Canvas
       objectReference: {fileID: 0}
+    - target: {fileID: 1586455209603264462, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: placementManager
+      value: 
+      objectReference: {fileID: 1237839990}
     - target: {fileID: 1950798736571732248, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -445,6 +449,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2284583453822466607, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: placementManager
+      value: 
+      objectReference: {fileID: 1237839990}
     - target: {fileID: 2766953814417094353, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -461,6 +469,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3271050410693776453, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: placementManager
+      value: 
+      objectReference: {fileID: 1237839990}
     - target: {fileID: 3325333485450842943, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -475,6 +487,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3325333485450842943, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
       propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3338898600118805481, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: placementManager
+      value: 
+      objectReference: {fileID: 1237839990}
+    - target: {fileID: 3407371703424172582, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3407371703424172582, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
@@ -549,6 +569,10 @@ PrefabInstance:
       propertyPath: m_MatchWidthOrHeight
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6106697812420845917, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: placementManager
+      value: 
+      objectReference: {fileID: 1237839990}
     - target: {fileID: 6373294174654888891, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -629,10 +653,31 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    - target: {fileID: 6840986671059583932, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: placementManager
+      value: 
+      objectReference: {fileID: 1237839990}
+    - target: {fileID: 7238059528011008353, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: placementManager
+      value: 
+      objectReference: {fileID: 1237839990}
+    - target: {fileID: 8068822231197975611, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: placementManager
+      value: 
+      objectReference: {fileID: 1237839990}
+    - target: {fileID: 8149075753274789721, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      propertyPath: placementManager
+      value: 
+      objectReference: {fileID: 1237839990}
+    m_RemovedComponents:
+    - {fileID: 3407371703424172582, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+    - {fileID: 8801138134470913283, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7551097576158522644, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1237839990}
   m_SourcePrefab: {fileID: 100100000, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
 --- !u!1 &933233020
 GameObject:
@@ -1046,6 +1091,28 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 993814528}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1237839984 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7551097576158522644, guid: 42742a9d49257ba4fb134b5dbd76e4b5, type: 3}
+  m_PrefabInstance: {fileID: 351125530}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1237839990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237839984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90083f4cee69a9c4287a7a36db33c124, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlacePrefab2
+  gameController: {fileID: 1707012438}
+  cycle: {fileID: 933233026}
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 8
 --- !u!1 &1586939582
 GameObject:
   m_ObjectHideFlags: 0

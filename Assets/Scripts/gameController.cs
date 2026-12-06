@@ -8,7 +8,7 @@ public class gameController : MonoBehaviour
 
     private tabPage tabPage;
     private statsPanel statsPanel;
-    private PlacePrefab placement;
+    private PlacePrefab2 placement;
 
     public bool creatureSelected = false;
     public GameObject selectedCreature;
@@ -29,7 +29,7 @@ public class gameController : MonoBehaviour
     {
         tabPage = FindAnyObjectByType<tabPage>();
         statsPanel = FindAnyObjectByType<statsPanel>();
-        placement = FindAnyObjectByType<PlacePrefab>(FindObjectsInactive.Include);
+        placement = FindAnyObjectByType<PlacePrefab2>();
 
         gameSpeed = 1.0f;
     }
@@ -44,11 +44,11 @@ public class gameController : MonoBehaviour
 
     private void CheckForCreatureHover()
     {
-        if (placement != null && placement.IsPlacing)
-        {
-            UpdateHover(null);
-            return;
-        }
+        //if (placement != null && placement.IsPlacing)
+        //{
+        //    UpdateHover(null);
+        //    return;
+        //}
 
         // Does not interact with creatures when hovering over UI
         if (EventSystem.current != null &&

@@ -138,7 +138,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 534579837275047693, guid: a5feb3e21e23a8642b05e24c665ee529, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: f6730b960ba6c914e9141395fc93249f, type: 2}
     - target: {fileID: 845081064891305487, guid: a5feb3e21e23a8642b05e24c665ee529, type: 3}
       propertyPath: m_Layer
@@ -150,7 +150,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: a5feb3e21e23a8642b05e24c665ee529, type: 3}
       propertyPath: m_Layer
-      value: 0
+      value: 12
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: a5feb3e21e23a8642b05e24c665ee529, type: 3}
       propertyPath: m_IsActive
@@ -242,6 +242,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: a5feb3e21e23a8642b05e24c665ee529, type: 3}
       insertIndex: -1
       addedObject: {fileID: 11400000}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: a5feb3e21e23a8642b05e24c665ee529, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4379866722957399574}
   m_SourcePrefab: {fileID: 100100000, guid: a5feb3e21e23a8642b05e24c665ee529, type: 3}
 --- !u!1 &3873237885198359704 stripped
 GameObject:
@@ -265,7 +268,7 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage:
+  m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
@@ -280,7 +283,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8515429fb54546bc94a8a68afac2ce1e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeerWolfSim.HabitatResource
   kind: 2
   canRegrow: 0
@@ -288,3 +291,25 @@ MonoBehaviour:
   capacity: 100
   resourceRenderers: []
   waterSurface: {fileID: 0}
+--- !u!64 &4379866722957399574
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3873237885198359704}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 0}

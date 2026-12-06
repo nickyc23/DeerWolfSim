@@ -1,3 +1,4 @@
+using DeerWolfSim;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -5,6 +6,7 @@ using UnityEngine.UI;
 public class PlacePrefab : MonoBehaviour
 {
     [SerializeField] gameController gameController;
+    [SerializeField] private DayNightCycle cycle;
     [SerializeField] private LayerMask groundLayer;
     [SerializeField] private float placementInterval = 0.01f;
 
@@ -71,7 +73,7 @@ public class PlacePrefab : MonoBehaviour
             if (shape != hit.collider) return null;
         var animal = Instantiate(prefab, hit.point, Quaternion.Euler(0, Random.Range(0f, 360f), 0));
         var newStats = animal.GetComponent<animalStats>();
-        newStats.Initialize(gameController);
+        newStats.Initialize(gameController, cycle);
         newStats.setStats(creatureID, prefabID);
         animal.transform.localScale = Vector3.one * newStats.scale;
 
