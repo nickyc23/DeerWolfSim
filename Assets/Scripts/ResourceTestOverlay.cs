@@ -11,7 +11,7 @@ namespace DeerWolfSim
     public sealed class ResourceTestOverlay : MonoBehaviour
     {
         private HabitatResource selected;
-        private bool visible = true;
+        private bool visible = false;
         private GUIStyle labelStyle;
         private GUIStyle panelStyle;
         private gameController controller;
@@ -31,7 +31,7 @@ namespace DeerWolfSim
             if (!Application.isPlaying || float.IsNaN(speed) || float.IsInfinity(speed)) return;
             if (controller == null) controller = FindAnyObjectByType<gameController>();
             if (controller == null) return;
-            controller.gameSpeed = Mathf.Round(Mathf.Clamp(speed, 1, 3) * 10) / 10;
+            controller.gameSpeed = Mathf.Round(Mathf.Clamp(speed, 1, 180) * 10) / 10;
             // gameController.Update remains responsible for assigning Time.timeScale.
             changedSpeed = true;
         }
@@ -166,7 +166,7 @@ namespace DeerWolfSim
             using (new EditorGUI.DisabledScope(controller == null))
             {
                 EditorGUI.BeginChangeCheck();
-                float speed = GUI.HorizontalSlider(new Rect(24, 234, 242, 20), controller != null ? controller.gameSpeed : 1, 1, 3);
+                float speed = GUI.HorizontalSlider(new Rect(24, 234, 242, 20), controller != null ? controller.gameSpeed : 1, 1, 180);
                 if (EditorGUI.EndChangeCheck()) SetSimulationSpeed(speed);
                 if (GUI.Button(new Rect(280, 224, 88, 28), "Reset 1x")) SetSimulationSpeed(1);
             }

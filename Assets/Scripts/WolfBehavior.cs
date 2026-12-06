@@ -929,7 +929,7 @@ public class WolfBehavior : MonoBehaviour
         {
             float capacity = foodResource.Capacity;
             float consumed = foodResource.Consume(capacity);
-            stats.hunger = Mathf.Min(stats.maxHunger, stats.hunger + 30f * consumed / capacity);
+            stats.hunger = Mathf.Min(stats.maxHunger, stats.hunger + 100f * consumed / capacity);
         }
 
         eatingCoroutine = null;
