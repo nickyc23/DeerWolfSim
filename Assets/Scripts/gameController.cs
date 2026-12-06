@@ -44,6 +44,13 @@ public class gameController : MonoBehaviour
 
     private void CheckForCreatureHover()
     {
+#if UNITY_EDITOR
+        if (DeerWolfSim.ResourceTestOverlay.BlocksPointer)
+        {
+            UpdateHover(null);
+            return;
+        }
+#endif
         //if (placement != null && placement.IsPlacing)
         //{
         //    UpdateHover(null);

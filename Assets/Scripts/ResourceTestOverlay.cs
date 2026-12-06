@@ -6,13 +6,45 @@ using UnityEditor;
 namespace DeerWolfSim
 {
     // Editor Play mode only. Uses renderer bounds so grass needs no physics collider.
-    // Keyboard controls avoid sending test-button clicks through to animal placement.
+    // Input handlers also check BlocksPointer so slider drags never place animals.
+    [DefaultExecutionOrder(-200)]
     public sealed class ResourceTestOverlay : MonoBehaviour
     {
         private HabitatResource selected;
         private bool visible = true;
         private GUIStyle labelStyle;
         private GUIStyle panelStyle;
+        private gameController controller;
+        private bool changedSpeed;
+        private bool pointerCaptured;
+        private static ResourceTestOverlay current;
+        private static readonly Rect PanelRect = new Rect(12, 58, 370, 210);
+
+        public static bool BlocksPointer => current != null && current.isActiveAndEnabled
+            && (current.pointerCaptured || (current.visible && PanelRect.Contains(
+                new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y))));
+
+        private void OnEnable() => current = this;
+
+        public void SetSimulationSpeed(float speed)
+        {
+            if (!Application.isPlaying || float.IsNaN(speed) || float.IsInfinity(speed)) return;
+            if (controller == null) controller = FindAnyObjectByType<gameController>();
+            if (controller == null) return;
+            controller.gameSpeed = Mathf.Round(Mathf.Clamp(speed, 1, 3) * 10) / 10;
+            // gameController.Update remains responsible for assigning Time.timeScale.
+            changedSpeed = true;
+        }
+
+        private void OnDisable()
+        {
+            if (current == this) current = null;
+            pointerCaptured = false;
+            if (!changedSpeed) return;
+            if (controller != null) controller.gameSpeed = 1;
+            Time.timeScale = 1;
+            changedSpeed = false;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -24,6 +56,9 @@ namespace DeerWolfSim
 
         private void Update()
         {
+            // Track the entire drag, including a release outside the overlay.
+            if (!Input.GetMouseButton(0) && !Input.GetMouseButtonUp(0)) pointerCaptured = false;
+            if (visible && Input.GetMouseButtonDown(0) && BlocksPointer) pointerCaptured = true;
             if (TypingInField()) return;
             if (Input.GetKeyDown(KeyCode.F8)) visible = !visible;
             if (!visible) return;
@@ -123,8 +158,18 @@ namespace DeerWolfSim
                 : $"{selected.Kind} ({selected.transform.position.x:0}, {selected.transform.position.z:0})   {selected.Amount:0.#}/{selected.Capacity:0.#}\n"
                   + (selected.IsDepleted ? $"Regrows in {selected.DaysUntilRegrowth:0.00} game days."
                       : $"Next depletion: {selected.NextRecoveryDays} game day(s) to regrow.");
-            GUI.Box(new Rect(12, 58, 370, 144), "RESOURCE TESTER — Editor only\n" + status
+            GUI.Box(PanelRect, "RESOURCE TESTER — Editor only\n" + status
                 + "\nG: select under pointer   C: consume 25%\nX: deplete   J: advance calendar 1 day\nF8: hide/show tester", panelStyle);
+            if (controller == null) controller = FindAnyObjectByType<gameController>();
+            GUI.Label(new Rect(24, 194, 340, 24), controller != null
+                ? $"Simulation speed: {controller.gameSpeed:0.0}x" : "Simulation speed: no game controller", labelStyle);
+            using (new EditorGUI.DisabledScope(controller == null))
+            {
+                EditorGUI.BeginChangeCheck();
+                float speed = GUI.HorizontalSlider(new Rect(24, 234, 242, 20), controller != null ? controller.gameSpeed : 1, 1, 3);
+                if (EditorGUI.EndChangeCheck()) SetSimulationSpeed(speed);
+                if (GUI.Button(new Rect(280, 224, 88, 28), "Reset 1x")) SetSimulationSpeed(1);
+            }
             if (selected == null || Camera.main == null || !TryBounds(selected, out Bounds bounds)) return;
             var camera = Camera.main;
             Vector3 center = camera.WorldToScreenPoint(bounds.center);

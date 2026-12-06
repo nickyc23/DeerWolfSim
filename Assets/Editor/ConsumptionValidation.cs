@@ -74,6 +74,11 @@ namespace DeerWolfSim.Editor
             SessionState.SetBool(Pending, true);
             EditorApplication.isPlaying = true;
         }
+        public static void RunEditorSpeed()
+        {
+            SessionState.SetBool(Pending + ".SpeedOnly", true);
+            Run();
+        }
         public static void Build()
         {
             var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
@@ -92,7 +97,7 @@ namespace DeerWolfSim.Editor
             if (!SessionState.GetBool(Pending, false)) return;
             failure = null;
             Application.targetFrameRate = 60;
-            checks = Checks();
+            checks = SessionState.GetBool(Pending + ".SpeedOnly", false) ? SpeedChecks() : Checks();
             next = EditorApplication.timeSinceStartup + 2;
             deadline = next + 120;
             Application.logMessageReceived += Capture;
@@ -111,7 +116,9 @@ namespace DeerWolfSim.Editor
                 Require(failure == null, failure);
                 Require(EditorApplication.timeSinceStartup < deadline, "Consumption checks timed out.");
                 if (checks.MoveNext()) { next = EditorApplication.timeSinceStartup + checks.Current; return; }
-                Debug.Log("CONSUMPTION VALIDATION PASSED: corpse removal, shared meals, hunting, missing food/water, calendar binding, UI callbacks, both gameplay scenes; no runtime errors.");
+                Debug.Log(SessionState.GetBool(Pending + ".SpeedOnly", false)
+                    ? "EDITOR SPEED VALIDATION PASSED: global 1x/2x/3x, calendar and hunger scaling, coroutine timing, reset, drag blocking, no player speed button."
+                    : "CONSUMPTION VALIDATION PASSED: corpse removal, shared meals, hunting, missing food/water, calendar binding, UI callbacks, both gameplay scenes; no runtime errors.");
                 Finish(0);
             }
             catch (Exception error) { Debug.LogException(error); Finish(1); }
@@ -119,11 +126,67 @@ namespace DeerWolfSim.Editor
         static void Finish(int code)
         {
             SessionState.EraseBool(Pending);
+            SessionState.EraseBool(Pending + ".SpeedOnly");
             EditorApplication.update -= Tick;
             Application.logMessageReceived -= Capture;
             EditorApplication.Exit(code);
         }
         static void Require(bool ok, string message) { if (!ok) throw new InvalidOperationException(message); }
+        static IEnumerator WaitForSimulationSecond(Action completed)
+        {
+            yield return new WaitForSeconds(1);
+            completed();
+        }
+        static IEnumerator<double> SpeedChecks()
+        {
+            controller = new GameObject("Speed test controller").AddComponent<gameController>();
+            var host = new GameObject("Speed test calendar"); host.SetActive(false);
+            cycle = host.AddComponent<DayNightCycle>();
+            var settings = ScriptableObject.CreateInstance<DayNightSettings>();
+            var serialized = new SerializedObject(cycle);
+            serialized.FindProperty("settings").objectReferenceValue = settings;
+            serialized.ApplyModifiedPropertiesWithoutUndo(); host.SetActive(true);
+            var overlay = new GameObject("Speed test overlay").AddComponent<ResourceTestOverlay>();
+            var animal = new GameObject("Metabolism probe").AddComponent<animalStats>();
+            animal.Initialize(controller, cycle); animal.setStats(5);
+            yield return .2;
+            Require(cycle.GetComponentsInChildren<UnityEngine.UI.Button>(true).Length == 0, "Player speed control still exists.");
+            foreach (float speed in new[] { 1f, 2f, 3f })
+            {
+                overlay.SetSimulationSpeed(speed);
+                yield return .1;
+                Require(controller.gameSpeed == speed && Time.timeScale == speed, "Controller did not apply global simulation speed.");
+                float startTime = Time.time, realTime = Time.realtimeSinceStartup, hunger = animal.hunger;
+                double calendar = cycle.TotalDays;
+                yield return .5;
+                float elapsed = Time.time - startTime;
+                float realElapsed = Time.realtimeSinceStartup - realTime;
+                Require(Mathf.Abs(elapsed / realElapsed - speed) < .2f, "Global simulation time did not scale.");
+                Require(Math.Abs((cycle.TotalDays - calendar) * settings.secondsPerDay - elapsed) < .15,
+                    "Calendar uses a separate multiplier or failed to follow simulation time.");
+                Require(Mathf.Abs(hunger - animal.hunger - elapsed * 40f / 360f) < .025f, "Metabolism did not follow global speed.");
+            }
+            bool waited = false;
+            controller.StartCoroutine(WaitForSimulationSecond(() => waited = true));
+            yield return .15;
+            Require(!waited, "Scaled wait completed too soon.");
+            yield return .35;
+            Require(waited, "Scaled wait failed to accelerate at 3x.");
+            overlay.SetSimulationSpeed(1);
+            yield return .1;
+            Require(Time.timeScale == 1, "Reset failed.");
+            overlay.SetSimulationSpeed(9);
+            Require(controller.gameSpeed == 3, "Slider upper limit failed.");
+            overlay.SetSimulationSpeed(-1);
+            Require(controller.gameSpeed == 1, "Slider lower limit failed.");
+            typeof(ResourceTestOverlay).GetField("pointerCaptured", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(overlay, true);
+            Require(ResourceTestOverlay.BlocksPointer, "Dragging outside the overlay fails to block world input.");
+            overlay.SetSimulationSpeed(3);
+            yield return .1;
+            overlay.enabled = false;
+            Require(Time.timeScale == 1 && controller.gameSpeed == 1 && !ResourceTestOverlay.BlocksPointer, "Disabling tester leaked speed or pointer capture.");
+            DayNightValidation.CheckClock();
+        }
         static Vector3 Spot() => new Vector3(60 * slot++, 0, 0);
         static HabitatResource Resource(string path, Vector3 position)
         {

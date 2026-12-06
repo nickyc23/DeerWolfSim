@@ -83,6 +83,9 @@ public class PlacePrefab2 : MonoBehaviour
         }
 
         // Check whether the mouse is being held down.
+#if UNITY_EDITOR
+        if (ResourceTestOverlay.BlocksPointer) { placementTimer = 0; return; }
+#endif
         if (Input.GetMouseButton(0))
         {
             // Don't place creatures over UI.
