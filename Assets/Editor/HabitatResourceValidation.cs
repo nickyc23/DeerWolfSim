@@ -186,7 +186,15 @@ namespace DeerWolfSim.Editor
         private static void CheckPondCollision(GameObject pond)
         {
             var barrier = pond.GetComponentInChildren<MeshCollider>();
-            Require(barrier.convex && !barrier.isTrigger && barrier.gameObject.layer == LayerMask.NameToLayer("Trees"), "Pond must be a solid obstacle on the existing animal avoidance layer.");
+            Require(barrier.convex && !barrier.isTrigger, "Pond must be a solid obstacle.");
+            // Ponds have their own layer now; verify both species actually avoid it.
+            foreach (string name in new[] { "Deer_001", "Deer_002", "Wolf" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/{name}.prefab");
+                Component behavior = name == "Wolf" ? (Component)prefab.GetComponent<WolfBehavior>() : prefab.GetComponent<DeerBehavior>();
+                int mask = new SerializedObject(behavior).FindProperty("obstacleLayer").intValue;
+                Require((mask & (1 << barrier.gameObject.layer)) != 0, name + " does not avoid the pond layer.");
+            }
             Physics.SyncTransforms();
             Vector3 center = pond.transform.position + Vector3.up * .5f;
             for (int i = 0; i < 16; i++)

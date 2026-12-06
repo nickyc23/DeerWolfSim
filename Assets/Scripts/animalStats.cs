@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Collections;
 
 public class animalStats : MonoBehaviour
 {
@@ -41,6 +42,10 @@ public class animalStats : MonoBehaviour
     public animalStats currentMate;
 
     [SerializeField] private GameObject adultPrefab;
+    [SerializeField] private GameObject maleCorpsePrefab;
+    [SerializeField] private GameObject femaleCorpsePrefab;
+    [Min(0)] [SerializeField] private float corpseDelay = 2.4f;
+    private bool corpseStarted;
 
     public bool isHungry = false;
     public bool isThirsty = false;
@@ -256,6 +261,50 @@ public class animalStats : MonoBehaviour
         thirst = maxThirst;
 
         attractiveness = 10;
+    }
+
+    // LateUpdate lets the animal behavior stop movement/mating before replacement.
+    private void LateUpdate()
+    {
+        if (isDead && !corpseStarted) StartCoroutine(ReplaceWithCorpse());
+    }
+
+    [ContextMenu("Die (Play Mode)")]
+    public void Die()
+    {
+        if (Application.isPlaying) isDead = true;
+    }
+
+    private IEnumerator ReplaceWithCorpse()
+    {
+        corpseStarted = true;
+        var prefab = gender == 1 ? femaleCorpsePrefab : maleCorpsePrefab;
+        if (prefab == null)
+        {
+            Debug.LogError("Assign both corpse prefabs on this animal's stats.", this);
+            yield break;
+        }
+        // Let the death animation finish before replacing the animal.
+        if (corpseDelay > 0) yield return new WaitForSeconds(corpseDelay);
+
+        var corpse = Instantiate(prefab, transform.position, transform.rotation, transform.parent);
+        corpse.transform.localScale = transform.localScale;
+        // Preserve the scene too, including unparented animals in additive scenes.
+        if (corpse.scene != gameObject.scene)
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(corpse, gameObject.scene);
+
+        // These lists already contain animalStats; no GetComponent or placeholders needed.
+        foreach (var child in children)
+            if (child != null) child.parents.RemoveAll(relative => relative == null || relative == this);
+        foreach (var parent in parents)
+            if (parent != null) parent.children.RemoveAll(relative => relative == null || relative == this);
+        children.Clear();
+        parents.Clear();
+
+        if (gameController == null) gameController = FindAnyObjectByType<gameController>();
+        if (gameController != null && gameController.selectedCreature == gameObject)
+            gameController.DeselectCreature();
+        Destroy(gameObject);
     }
 
     public void GrowUp()

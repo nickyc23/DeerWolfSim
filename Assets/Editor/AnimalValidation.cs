@@ -203,11 +203,16 @@ namespace DeerWolfSim.Editor
                 }
                 else if (stage == 4)
                 {
-                    foreach (var animal in animals.Take(4))
+                    Require(animals.Take(4).All(animal => animal == null), "Dead deer must be replaced after their animation.");
+                    var corpses = Object.FindObjectsByType<HabitatResource>(FindObjectsSortMode.None)
+                        .Where(resource => resource.Kind == HabitatResource.ResourceKind.Meat).ToArray();
+                    Require(corpses.Length >= 4, "Expected a corpse for each dead deer.");
+                    foreach (var corpse in corpses)
                     {
-                        var state = animal.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(0);
-                        Require(state.IsName("Dying") && state.normalizedTime >= 1, "Death must finish and remain in the final pose.");
-                        Require(animal.GetComponent<Rigidbody>().isKinematic, "Dead deer must stop moving.");
+                        Require(corpse.GetComponent<animalStats>() == null && !corpse.CanRegrow,
+                            "Corpses must have no animal stats or regrowth.");
+                        var animator = corpse.GetComponentInChildren<Animator>();
+                        Require(Mathf.Approximately(animator.GetFloat("CorpseFrame"), .99f), "Corpse death pose is not locked.");
                     }
                     next = EditorApplication.timeSinceStartup + .25;
                 }

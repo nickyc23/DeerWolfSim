@@ -99,8 +99,29 @@ public class WolfBehavior : MonoBehaviour
         currentDirection = myTransform.forward;
     }
 
+    private bool deathStarted;
+
     void Update()
     {
+        if (stats.isDead || deathStarted)
+        {
+            if (!deathStarted)
+            {
+                deathStarted = true;
+                stopMating();
+                StopAllCoroutines();
+                stats.lookingForMate = false;
+                isEating = false;
+                targetTransform = Vector3.zero;
+                mState = MovementState.Idle;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                rb.isKinematic = true;
+                animator.applyRootMotion = false;
+                animator.SetBool("IsDead", true);
+            }
+            return;
+        }
         rb.angularVelocity = Vector3.zero;
 
         ObstacleDetection();
